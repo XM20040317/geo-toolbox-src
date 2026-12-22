@@ -1,110 +1,72 @@
-import { useEffect, useRef, useState } from 'react';
-import { DragLabelStage } from '../../../primitives/drag-label/DragLabelStage';
-import type { FeatureMap, Usage } from '../../../primitives/drag-label/types';
-import { Btn, Icon } from '../../../app/ui';
-import { LABELS } from './labels';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { Point } from 'geojson';
+import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import { provinceEntries as entries } from '../shared/provinceData';
+import { provinces } from '../shared/chinaMap';
+import { MapQuizCard, MapWorkbench } from '../shared/MapWorkbench';
+import { addLabels, addLayers, collection, featureAt, nextIndex, quizColors, shape, visible } from '../shared/mapLayers';
+import type { Mode } from '../shared/mapLayers';
+import { ControlButton } from '../shared/WorkbenchControls';
+import { useQuiz } from '../shared/useQuiz';
 
-const MAP_URL = import.meta.env.BASE_URL + 'content/geography/china-provinces/map.json';
+const labelData = collection(entries.map(({ id, name, location }) => shape<Point>('Point', location, { id, name })));
 
 export function ChinaProvinces() {
-  const [geo, setGeo] = useState<FeatureMap | null>(null);
-  const [usage, setUsage] = useState<Usage>('present');
-  const [placements, setPlacements] = useState<Record<string, string>>({});
-  const [graded, setGraded] = useState(false);
-  const [sound, setSound] = useState(true);
-  const audio = useRef<AudioContext | null>(null);
+  const [mode, setMode] = useState<Mode>('demo');
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [selected, select] = useState('');
+  const [labels, setLabels] = useState(true);
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * entries.length));
+  const quiz = useQuiz();
+  const target = entries[index];
+  const info = entries.find(({ id }) => id === selected);
+  const picked = entries.find(({ name }) => name === quiz.picked);
+  const practice = mode === 'practice';
+
+  const onClick = useEffectEvent((event: MapMouseEvent) => {
+    const id = featureAt(event.target, event.point, ['province-labels', 'province-fill'])?.properties.id;
+    const province = entries.find((entry) => entry.id === id);
+    if (!province) return;
+    if (practice) {
+      quiz.answer(province.name, target.name);
+    } else {
+      select(id);
+      event.target.flyTo({ center: province.location, zoom: Math.max(5.3, event.target.getZoom()), duration: 850 });
+    }
+  });
 
   useEffect(() => {
-    let on = true;
-    fetch(MAP_URL).then((r) => r.json()).then((d) => { if (on) setGeo(d as FeatureMap); }).catch(() => {});
-    return () => { on = false; };
-  }, []);
+    if (!map) return;
+    const click = (event: MapMouseEvent) => onClick(event);
+    map.on('click', click);
+    return () => { map.off('click', click); };
+  }, [map]);
 
-  const isPractice = usage === 'practice';
-  const placedCount = Object.keys(placements).length;
-  const correctCount = LABELS.filter((l) => placements[l.id] === l.targetFeatureId).length;
-  const allCorrect = graded && correctCount === LABELS.length;
+  useEffect(() => {
+    if (!map) return;
+    map.setPaintProperty('province-fill', 'fill-color', quizColors(selected, target.id, picked?.id ?? null, practice, '#cfe3c4'));
+    visible(map, 'province-labels', labels && !practice);
+  }, [map, selected, target, picked, practice, labels]);
 
-  function beep(freq: number, dur = 0.1, type: OscillatorType = 'triangle') {
-    if (!sound) return;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.06, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.start(); o.stop(ctx.currentTime + dur);
-    } catch { /* audio unavailable */ }
-  }
-
-  function setMode(u: Usage) { if (u === usage) return; setUsage(u); setPlacements({}); setGraded(false); }
-
-  function assign(labelId: string, featureId: string) {
-    if (graded) return;
-    setPlacements((prev) => {
-      const next = { ...prev };
-      for (const k of Object.keys(next)) if (next[k] === featureId) delete next[k];
-      next[labelId] = featureId;
-      return next;
-    });
-    beep(520, 0.05);
-  }
-
-  function unassign(labelId: string) {
-    if (graded) return;
-    setPlacements((prev) => { const next = { ...prev }; delete next[labelId]; return next; });
-  }
-
-  function submit() {
-    if (placedCount === 0 || graded) return;
-    setGraded(true);
-    const c = LABELS.filter((l) => placements[l.id] === l.targetFeatureId).length;
-    if (c === LABELS.length) [523, 659, 784, 1047].forEach((f, i) => window.setTimeout(() => beep(f, 0.2), i * 130));
-    else { beep(660, 0.12); window.setTimeout(() => beep(523, 0.16), 150); }
-  }
-
-  function redo() { setPlacements({}); setGraded(false); }
-
-  if (!geo) return <div className="hc-loading">地图加载中…</div>;
-
-  return (
-    <div className="tool-wrap">
-      <div className="tool-bar">
-        <div className="seg">
-          <button className={!isPractice ? 'on' : ''} onClick={() => setMode('present')}>演示</button>
-          <button className={isPractice ? 'on' : ''} onClick={() => setMode('practice')}>练习</button>
-        </div>
-        {isPractice && !graded && <span className="tool-progress">已放置 {placedCount} / {LABELS.length}</span>}
-        {isPractice && graded && <span className={`tool-score${allCorrect ? ' ok' : ''}`}>正确 {correctCount} / {LABELS.length}</span>}
-        <div style={{ flex: 1 }} />
-        <button className={`tg${sound ? ' on' : ''}`} onClick={() => setSound((s) => !s)}>
-          <Icon name={sound ? 'volume' : 'volume-off'} size={16} /> 音效
-        </button>
-        {isPractice && !graded && <Btn variant="coral" onClick={submit} disabled={placedCount === 0}><Icon name="circle-check" /> 提交批改</Btn>}
-        {isPractice && graded && <Btn onClick={redo}><Icon name="refresh" /> 重做</Btn>}
-      </div>
-
-      <DragLabelStage
-        geo={geo}
-        labels={LABELS}
-        interactive={isPractice}
-        placements={placements}
-        graded={graded}
-        onAssign={assign}
-        onUnassign={unassign}
-      />
-
-      {allCorrect && (
-        <div className="hc-overlay" onClick={redo}>
-          <div className="hc-overlay-card" onClick={(e) => e.stopPropagation()}>
-            <div className="hc-overlay-mark"><Icon name="bell-ringing" size={34} /></div>
-            <h2>全部正确!</h2>
-            <p>{LABELS.length} 个省级行政区全对</p>
-            <Btn variant="coral" onClick={redo}><Icon name="refresh" /> 再来一次</Btn>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <MapWorkbench mode={mode} onModeChange={(value) => {
+    if (value === mode) return;
+    setMode(value); select(''); quiz.reset();
+    map?.flyTo({ center: [104.5, 35.5], zoom: 3.3 });
+  }} onMapReady={(ready) => {
+    addLayers(ready, 'provinces', provinces, [
+      { id: 'province-fill', source: 'provinces', type: 'fill', paint: { 'fill-color': '#cfe3c4', 'fill-opacity': 0.84 } },
+      { id: 'province-border', source: 'provinces', type: 'line', paint: { 'line-color': '#4d7967', 'line-width': 0.9 } },
+    ]);
+    ready.addSource('province-label-points', { type: 'geojson', data: labelData });
+    addLabels(ready, 'province-labels', 'province-label-points');
+    setMap(ready);
+  }}
+    toolbar={!practice && <ControlButton pressed={labels} onClick={() => setLabels(!labels)}>省级名称</ControlButton>}
+    sidePanel={practice ? <MapQuizCard prompt={`请点击地图上的${target.name}。`} answer={target.name} picked={quiz.picked} score={quiz.score}
+      onNext={() => { setIndex(nextIndex(entries.length, index)); quiz.reset(); }} /> : info ? <>
+        <h2 className="geo-tool-heading">{info.name}</h2>
+        <dl className="geo-tool-facts">
+          <dt>简称</dt><dd>{info.abbr}</dd><dt>行政中心</dt><dd>{info.capital}</dd><dt>大区</dt><dd>{info.region}</dd>
+        </dl>
+      </> : <p>点击任一省级行政区，查看简称、行政中心和所属大区。</p>} />;
 }

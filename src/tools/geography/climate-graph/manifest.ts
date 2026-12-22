@@ -6,9 +6,10 @@ export const manifest: ToolManifest = {
   subject: 'geography',
   stage: ['junior', 'senior'],
   tags: ['气候', '气温曲线', '降水量', '判读', '以温定带', '以水定型'],
-  description: '气温曲线 + 降水柱状图,判断气候类型',
+  description: '在三维地球上定位代表城市，联动气温与降水图练习以温定带、以水定型。',
   icon: 'chart-bar',
   accent: '#378ADD',
   offlineReady: true,
+  layout: 'workbench',
   entry: () => import('./ClimateGraph').then((m) => ({ default: m.ClimateGraph })),
 };

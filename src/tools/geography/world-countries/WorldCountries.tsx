@@ -1,248 +1,137 @@
-import { useEffect, useRef, useState } from 'react';
-import { geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
-import type { FeatureCollection, Geometry } from 'geojson';
-import type { GeometryCollection, Topology } from 'topojson-specification';
-import { Btn, Icon } from '../../../app/ui';
-import { load, save } from '../../../core/storage';
+import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import countryJson from '../../../../public/content/geography/world-countries/country-data.json?raw';
+import { worldTopology } from '../../../engines/worldTopology';
+import { FIRST_BOUNDARY_LAYER } from '../../../engines/maplibre/styles';
+import { chinaLand, largestPolygon } from '../shared/chinaMap';
+import { MapQuizCard, MapWorkbench } from '../shared/MapWorkbench';
+import { collection, featureAt, nextIndex, quizColors } from '../shared/mapLayers';
+import type { Area, Mode } from '../shared/mapLayers';
+import { useQuiz } from '../shared/useQuiz';
 
-const KEY = 'hc.world-countries';
-const W = 1000, H = 500;
+interface CountryData { n: string; c: string; a2?: string; en?: string }
+const countryData = JSON.parse(countryJson) as Record<string, CountryData>;
 
-type Mode = 'present' | 'practice';
+// UN M49 geographic regions, with Central America and the Caribbean grouped in North America.
+const continents = {
+  亚洲: 'AF AM AZ BH BD BT BN KH CN CY GE IN ID IR IQ IL JP JO KZ KW KG LA LB MY MV MN MM NP KP OM PK PS PH QA SA SG KR LK SY TJ TH TL TR TM AE UZ VN YE',
+  欧洲: 'AL AD AT BY BE BA BG HR CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA XK',
+  非洲: 'DZ AO BJ BW BF BI CV CM CF TD KM CG CD DJ EG GQ ER SZ ET GA GM GH GN GW CI KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH TF',
+  北美洲: 'AG BS BB BZ CA CR CU DM DO SV GD GT HT HN JM MX NI PA KN LC VC TT US GL PR',
+  南美洲: 'AR BO BR CL CO EC GY PY PE SR UY VE FK',
+  大洋洲: 'AU FJ KI MH FM NR NZ PW PG WS SB TO TV VU NC',
+  南极洲: 'AQ',
+};
+const continentByCode = new Map(Object.entries(continents).flatMap(([label, codes]) => codes.split(' ').map((code) => [code, label] as const)));
+const countries = feature(worldTopology, worldTopology.objects.countries).features.filter((item) =>
+  !['156', '158'].includes(String(item.id)) && ['Polygon', 'MultiPolygon'].includes(item.geometry.type));
 
-interface CountryData { n: string; c: string; a2?: string; en?: string; }
-type CountryMap = Record<string, CountryData>;
-type CountriesTopology = Topology<{ countries: GeometryCollection }>;
-type ChinaBoundaries = FeatureCollection<Geometry, { kind?: string } | null>;
+const entries = [...countries, chinaLand].map((item) => {
+  const properties = item.properties as { id?: string; name?: string } | null;
+  const id = String(item.id ?? properties?.id ?? properties?.name);
+  const existing = countryData[id];
+  const en = existing?.en ?? String(properties?.name ?? '');
+  const a2 = existing?.a2 ?? ({ 'N. Cyprus': 'CY', Somaliland: 'SO', Kosovo: 'XK' }[en] ?? '');
+  const continent = continentByCode.get(a2) ?? '—';
+  const name = existing?.n ?? ({ 'N. Cyprus': '北塞浦路斯', Somaliland: '索马里兰', Kosovo: '科索沃' }[en] ?? en);
+  const flag = a2.length === 2 ? String.fromCodePoint(...Array.from(a2, (letter) => 127397 + letter.charCodeAt(0))) : '';
+  const geometry = item.geometry as Area;
+  return { id, name, en, flag, continent, capital: existing?.c, geometry, quizzable: !!existing && a2 !== 'AQ' };
+});
+const quizEntries = entries.filter(({ quizzable }) => quizzable);
+const geometry = collection(entries.map(({ id, geometry }) => ({ type: 'Feature', geometry, properties: { id } })));
+const worldView = { center: [0, 24] as [number, number], zoom: 0.95 };
 
-interface CountryPath {
-  idx: number;
-  id: string;
-  d: string;
-  n: string; c: string; a2: string; en: string;
-  mapped: boolean;
-}
-
-function pickTarget(mapped: CountryPath[]): string | null {
-  if (!mapped.length) return null;
-  return mapped[Math.floor(Math.random() * mapped.length)].id;
+function focusCountry(map: MapLibreMap | null, area: Area) {
+  if (!map) return;
+  const [ring] = largestPolygon(area).coordinates;
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+  const origin = ring[0][0];
+  for (const [lon, lat] of ring) {
+    const nearLon = origin + ((lon - origin + 540) % 360) - 180;
+    west = Math.min(west, nearLon); east = Math.max(east, nearLon);
+    south = Math.min(south, lat); north = Math.max(north, lat);
+  }
+  map.fitBounds([[west, south], [east, north]], { padding: 85, maxZoom: 7, duration: 950 });
 }
 
 export function WorldCountries() {
-  const init = load<{ sound?: boolean }>(KEY, {});
-  const [mode, setMode] = useState<Mode>('present');
-  const [sound, setSound] = useState(init.sound ?? true);
-  const [paths, setPaths] = useState<CountryPath[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selId, setSelId] = useState<string | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
-  const [clickedId, setClickedId] = useState<string | null>(null);
-  const [result, setResult] = useState<boolean | null>(null);
-  const [score, setScore] = useState({ right: 0, total: 0 });
-  const [china, setChina] = useState<{ land: string; sect: string } | null>(null);
-  const audio = useRef<AudioContext | null>(null);
+  const [mode, setMode] = useState<Mode>('demo');
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [selected, select] = useState('');
+  const [search, setSearch] = useState('');
+  const [continent, setContinent] = useState('');
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * quizEntries.length));
+  const quiz = useQuiz();
+  const target = quizEntries[index];
+  const info = entries.find(({ id }) => id === selected);
+  const practice = mode === 'practice';
+  const query = search.trim().toLowerCase();
 
-  const mapped = paths.filter((p) => p.mapped);
-  const sel = paths.find((p) => p.id === selId) ?? null;
+  const matched = useMemo(() => entries.filter(({ name, en, continent: region }) => (!continent || region === continent)
+    && (name.includes(query) || en.toLowerCase().includes(query))).map(({ id }) => id), [continent, query]);
+
+  const filtered = entries.filter(({ id }) => matched.includes(id));
+
+  const onClick = useEffectEvent((event: MapMouseEvent) => {
+    const id = featureAt(event.target, event.point, ['country-interaction'])?.properties.id;
+    const country = entries.find((entry) => entry.id === id);
+    if (!country) return;
+    if (practice) quiz.answer(country.id, target.id);
+    else {
+      select(country.id);
+      focusCountry(event.target, country.geometry);
+    }
+  });
 
   useEffect(() => {
-    let on = true;
-    const base = import.meta.env.BASE_URL;
-    Promise.all([
-      fetch(base + 'content/geography/world-countries/world-topo.json').then((r) => r.json()),
-      fetch(base + 'content/geography/world-countries/country-data.json').then((r) => r.json()),
-      fetch(base + 'content/geography/world-countries/china-standard.json').then((r) => r.json()),
-    ]).then(([topo, cd, cn]: [CountriesTopology, CountryMap, ChinaBoundaries]) => {
-      if (!on) return;
-      try {
-        const feats = feature(topo, topo.objects.countries).features;
-        const projection = geoNaturalEarth1().fitSize([W, H], { type: 'Sphere' });
-        const path = geoPath(projection);
-        const list: CountryPath[] = [];
-        for (const f of feats) {
-          const id = String(f.id ?? '');
-          // 中国(156)与台湾(158)改用中国标准国界绘制,避免国界不符
-          if (id === '156' || id === '158') continue;
-          const d = path(f) ?? '';
-          if (!d) continue;
-          const data = cd[id];
-          list.push({
-            idx: list.length, id, d,
-            n: data?.n ?? '', c: data?.c ?? '', a2: data?.a2 ?? '', en: data?.en ?? '',
-            mapped: !!data,
-          });
-        }
-        setPaths(list);
+    if (!map) return;
+    const click = (event: MapMouseEvent) => onClick(event);
+    map.on('click', click);
+    return () => { map.off('click', click); };
+  }, [map]);
 
-        // 中国标准国界(含台湾及南海诸岛)
-        if (cn?.features) {
-          const landF = cn.features.find((f) => f.properties?.kind === 'land');
-          const sectF = cn.features.find((f) => f.properties?.kind === 'sect');
-          setChina({
-            land: landF ? (path(landF) ?? '') : '',
-            sect: sectF ? (path(sectF) ?? '') : '',
-          });
-        }
-      } catch { /* 数据异常时保持空 */ }
-      setLoading(false);
-    }).catch(() => { if (on) setLoading(false); });
-    return () => { on = false; };
-  }, []);
+  useEffect(() => {
+    if (!map) return;
+    map.setPaintProperty('country-interaction', 'fill-color', quizColors(selected, target.id, quiz.picked, practice));
+    map.setPaintProperty('country-interaction', 'fill-opacity', practice || (!query && !continent) ? 0.86
+      : ['case', ['any', ['==', ['get', 'id'], selected], ['in', ['get', 'id'], ['literal', matched]]], 0.94, 0.28]);
+  }, [map, practice, selected, target, quiz.picked, query, continent, matched]);
 
-  function beep(freq: number, dur = 0.1) {
-    if (!sound) return;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.06, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.start(); o.stop(ctx.currentTime + dur);
-    } catch { /* audio unavailable */ }
-  }
-
-  function flag(a2: string) {
-    if (!a2) return '🏳️';
-    return a2.toUpperCase().split('').map((ch) => String.fromCodePoint(127397 + ch.charCodeAt(0))).join('');
-  }
-
-  function chooseMode(m: Mode) {
-    if (m === mode) return;
-    setMode(m); setSelId(null); setTarget(null); setClickedId(null); setResult(null);
-  }
-
-  function startPractice() {
-    setTarget(pickTarget(mapped)); setClickedId(null); setResult(null); setScore({ right: 0, total: 0 });
-  }
-
-  function next() {
-    setTarget(pickTarget(mapped)); setClickedId(null); setResult(null);
-  }
-
-  function onCountryClick(id: string) {
-    if (!paths.some((p) => p.id === id && p.mapped)) return;
-    if (mode === 'present') { setSelId(id); return; }
-    if (result !== null || !target) return;
-    setClickedId(id);
-    const ok = id === target;
-    setResult(ok);
-    setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
-    if (ok) { beep(880, 0.1); window.setTimeout(() => beep(1175, 0.14), 90); } else beep(200, 0.16);
-  }
-
-  function fillFor(p: CountryPath): string {
-    if (!p.mapped) return '#C9D5DF';                 // 未收录国家：浅灰
-    if (mode === 'present') return p.id === selId ? 'var(--coral)' : '#F4EDDB';
-    if (result !== null) {
-      if (p.id === target) return 'var(--green)';
-      if (p.id === clickedId) return '#E24B4A';
-      return '#F4EDDB';
-    }
-    return '#F4EDDB';
-  }
-
-  function strokeFor(p: CountryPath): string {
-    if (mode === 'present' && p.id === selId) return 'var(--navy)';
-    if (mode === 'practice' && result !== null && (p.id === target || p.id === clickedId)) return 'var(--navy)';
-    return '#FFFFFF';
-  }
-
-  if (loading) return <div className="hc-loading">地图加载中…</div>;
-
-  // 中国(含台湾)的填色:与其它国家同一套高亮规则
-  const chinaFill = (() => {
-    if (mode === 'present') return selId === '156' ? 'var(--coral)' : '#F4EDDB';
-    if (result !== null) {
-      if (target === '156') return 'var(--green)';
-      if (clickedId === '156') return '#E24B4A';
-    }
-    return '#F4EDDB';
-  })();
-
-  const targetInfo = target ? mapped.find((p) => p.id === target) : null;
-  const graticule = geoGraticule10();
-
-  return (
-    <div className="tool-wrap">
-      <div className="tool-bar">
-        <div className="seg">
-          <button className={mode === 'present' ? 'on' : ''} onClick={() => chooseMode('present')}>认识国家</button>
-          <button className={mode === 'practice' ? 'on' : ''} onClick={() => chooseMode('practice')}>练习</button>
-        </div>
-        {mode === 'present' ? (
-          <span className="wc-count">已收录 {mapped.length} 个国家 / 地区</span>
-        ) : (
-          <>
-            {targetInfo ? <span className="wc-target">请点击:<b>{targetInfo.n}</b></span> : null}
-            {result !== null && <span className={`wc-result ${result ? 'ok' : 'no'}`}>{result ? '✓ 正确' : '✗ 再想想'}</span>}
-            <span className="wc-score">得分 {score.right} / {score.total}</span>
-          </>
-        )}
-        <div style={{ flex: 1 }} />
-        {mode === 'practice' && !target && <Btn variant="coral" onClick={startPractice}><Icon name="player-play" /> 开始练习</Btn>}
-        {mode === 'practice' && target && result !== null && <Btn variant="coral" onClick={next}><Icon name="refresh" /> 下一题</Btn>}
-        <button className={`tg${sound ? ' on' : ''}`} onClick={() => setSound((s) => { const v = !s; save(KEY, { sound: v }); return v; })}>
-          <Icon name={sound ? 'volume' : 'volume-off'} size={16} /> 音效
-        </button>
+  return <MapWorkbench initialView={worldView} mode={mode} onModeChange={(value) => {
+    if (mode === value) return;
+    setMode(value); select(''); quiz.reset(); map?.flyTo(worldView);
+  }} onMapReady={(ready) => {
+    ready.addSource('country-interaction', { type: 'geojson', data: geometry });
+    ready.addLayer({ id: 'country-interaction', source: 'country-interaction', type: 'fill',
+      paint: { 'fill-color': '#eee9d7', 'fill-opacity': 0.86 } }, FIRST_BOUNDARY_LAYER);
+    setMap(ready);
+  }} sidePanel={practice ? <MapQuizCard prompt={`请点击：${target.name}`} answer={target.name}
+    score={quiz.score} picked={entries.find(({ id }) => id === quiz.picked)?.name ?? null}
+    onNext={() => { setIndex(nextIndex(quizEntries.length, index)); quiz.reset(); }} /> : <>
+      <div className="geo-tool-controls">
+        <input type="search" aria-label="搜索国家" placeholder="中文名或英文名" value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)} />
+        <select aria-label="按洲筛选" value={continent} onChange={(event) => setContinent(event.currentTarget.value)}>
+          <option value="">全部大洲</option>
+          {Object.keys(continents).map((name) => <option key={name}>{name}</option>)}
+        </select>
+        {(query || continent) && <select aria-label="定位搜索结果" value={matched.includes(selected) ? selected : ''}
+          onChange={(event) => {
+            const country = entries.find(({ id }) => id === event.currentTarget.value);
+            if (country) { select(country.id); focusCountry(map, country.geometry); }
+          }}>
+          <option value="" disabled>{filtered.length ? `选择国家或地区（${filtered.length}）` : '没有匹配结果'}</option>
+          {filtered.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>}
       </div>
-
-      <div className="wc-board">
-        <svg viewBox={`0 0 ${W} ${H}`} className="wc-svg" xmlns="http://www.w3.org/2000/svg">
-          <path d={geoPath(geoNaturalEarth1())(graticule) ?? ''} className="wc-grat" />
-          {paths.map((p) => (
-            <path
-              key={p.id || 'x' + p.idx}
-              d={p.d}
-              fill={fillFor(p)}
-              stroke={strokeFor(p)}
-              strokeWidth={p.mapped ? 0.7 : 0.4}
-              className={p.mapped ? 'wc-c' : 'wc-x'}
-              data-id={p.id}
-              data-name={p.n}
-              onClick={() => onCountryClick(p.id)}
-            />
-          ))}
-
-          {/* 中国 · 采用国家标准地图国界(含台湾及南海诸岛) */}
-          {china?.land && (
-            <path
-              d={china.land}
-              fill={chinaFill}
-              stroke="#FFFFFF"
-              strokeWidth={0.7}
-              className="wc-c"
-              data-id="156"
-              data-name="中国"
-              onClick={() => onCountryClick('156')}
-            />
-          )}
-          {/* 南海诸岛(九段线) */}
-          {china?.sect && (
-            <path d={china.sect} fill="none" stroke="var(--ink)" strokeWidth={0.9}
-              strokeDasharray="3 2" opacity={0.75} pointerEvents="none" />
-          )}
-        </svg>
-      </div>
-
-      {mode === 'present' && (
-        <div className="wc-card">
-          {sel ? (
-            <>
-              <div className="wc-flag">{flag(sel.a2)}</div>
-              <div className="wc-meta">
-                <div className="wc-name">{sel.n}</div>
-                <div className="wc-sub">首都 <b>{sel.c}</b>{sel.en ? ` · ${sel.en}` : ''}</div>
-              </div>
-            </>
-          ) : (
-            <div className="wc-hint"><Icon name="hand-finger" size={18} /> 点一个国家，看看它的名字、首都和国旗</div>
-          )}
-        </div>
-      )}
-      {mode === 'practice' && target && result === null && (
-        <div className="wc-hint-bar">在地图上找到并点击 <b>{targetInfo?.n}</b></div>
-      )}
-    </div>
-  );
+      {info ? <>
+        <h2 className="geo-tool-heading geo-country-name">{info.flag} {info.name}</h2>
+        <dl className="geo-tool-facts">
+          <dt>英文名称</dt><dd>{info.en}</dd><dt>大洲</dt><dd>{info.continent}</dd>
+          {info.capital && <><dt>首都</dt><dd>{info.capital}</dd></>}
+        </dl>
+      </> : <p>点击地图，或搜索国家和地区。</p>}
+    </>} />;
 }
