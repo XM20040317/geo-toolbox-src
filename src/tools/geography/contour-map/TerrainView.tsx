@@ -1,12 +1,63 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { FEATURES, GH, GW, LENGTH_METRES, WIDTH_METRES, sampleHeight, tintFor } from './terrain';
+import { FEATURES, GH, GW, LENGTH_METRES, RIVER, WIDTH_METRES, sampleHeight, tintFor } from './terrain';
 import type { HeightField, UV } from './terrain';
 
 const UNIT = 600;
 const groundWidth = WIDTH_METRES / UNIT;
 const groundLength = LENGTH_METRES / UNIT;
+
+type RiverSample = {
+  u: number;
+  v: number;
+  leftX: number;
+  leftZ: number;
+  rightX: number;
+  rightZ: number;
+  leftIndex: number;
+  rightIndex: number;
+};
+
+function makeRiverRibbon() {
+  const segments = 96;
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array((segments + 1) * 2 * 3);
+  const indices: number[] = [];
+  for (let i = 0; i < segments; i++) {
+    const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+    indices.push(a, c, b, b, c, d);
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  const curve = new THREE.CatmullRomCurve3(RIVER.map(([u, v]) => new THREE.Vector3(u, 0, v)));
+  const points = curve.getPoints(segments);
+  const samples: RiverSample[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const point = points[i];
+    const previous = points[Math.max(0, i - 1)];
+    const next = points[Math.min(segments, i + 1)];
+    const dx = (next.x - previous.x) * groundWidth;
+    const dz = (next.z - previous.z) * groundLength;
+    const tangentLength = Math.hypot(dx, dz) || 1;
+    const normalX = -dz / tangentLength;
+    const normalZ = dx / tangentLength;
+    const width = THREE.MathUtils.lerp(0.075, 0.16, i / segments);
+    const centerX = (point.x - 0.5) * groundWidth;
+    const centerZ = (point.z - 0.5) * groundLength;
+    samples.push({
+      u: point.x,
+      v: point.z,
+      leftX: centerX + normalX * width / 2,
+      leftZ: centerZ + normalZ * width / 2,
+      rightX: centerX - normalX * width / 2,
+      rightZ: centerZ - normalZ * width / 2,
+      leftIndex: i * 2,
+      rightIndex: i * 2 + 1,
+    });
+  }
+  return { geometry, samples };
+}
 
 interface TerrainProps {
   field: HeightField;
@@ -32,10 +83,19 @@ function makeTerrain() {
   const vertices = terrainGeometry.attributes.position;
   const colors = new THREE.BufferAttribute(new Float32Array(vertices.count * 3), 3);
   terrainGeometry.setAttribute('color', colors);
-  const surface = new THREE.Mesh(terrainGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, side: THREE.DoubleSide }));
+  const surface = new THREE.Mesh(terrainGeometry, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.83, metalness: 0.02, side: THREE.DoubleSide,
+  }));
+  terrainGeometry.computeVertexNormals();
   const base = new THREE.Mesh(new THREE.BoxGeometry(groundWidth, 0.14, groundLength),
     new THREE.MeshStandardMaterial({ color: 0x6e8083, roughness: 1 }));
   base.position.y = -0.09;
+  const river = makeRiverRibbon();
+  const water = new THREE.Mesh(river.geometry, new THREE.MeshPhysicalMaterial({
+    color: 0x2a7fa8, roughness: 0.08, metalness: 0.06, clearcoat: 1, clearcoatRoughness: 0.06,
+    transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  water.renderOrder = 1;
   const markerGeometry = new THREE.SphereGeometry(0.08, 16, 10);
   const markers = FEATURES.map((feature) => {
     const marker = new THREE.Mesh(markerGeometry, new THREE.MeshBasicMaterial({ color: 0x13637b }));
@@ -47,10 +107,15 @@ function makeTerrain() {
   const guides = new THREE.LineSegments(new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ color: 0x2c4450, transparent: true, opacity: 0.37, depthWrite: false }));
   const ends = [0, 1].map(() => new THREE.Mesh(markerGeometry, new THREE.MeshBasicMaterial({ color: 0xfbc45a })));
-  const sun = new THREE.DirectionalLight(0xfff2e4, 2.1);
-  sun.position.set(-4, 7, 2);
-  scene.add(new THREE.HemisphereLight(0xedf5ff, 0x767063, 1.5), sun, base, surface, guides, line, ...ends);
-  return { scene, surface, base, markerGeometry, markers, ends, line, guides, vertices, colors };
+  const sun = new THREE.DirectionalLight(0xfff0d2, 2.45);
+  sun.position.set(-4.5, 7.2, 3.2);
+  const rim = new THREE.DirectionalLight(0x8dc9ff, 0.9);
+  rim.position.set(5.2, 3.4, -6);
+  const sky = new THREE.HemisphereLight(0xdbeeff, 0x8a7663, 1.15);
+  scene.add(sky, sun, rim, base, surface, water, guides, line, ...ends);
+  return {
+    scene, surface, base, markerGeometry, markers, ends, line, guides, vertices, colors, water, riverSamples: river.samples,
+  };
 }
 
 function groundPoint([u, v]: UV, height: number) {
@@ -93,6 +158,8 @@ export function TerrainView({ field, exaggeration, tint, active, practice, grade
     canvas.setAttribute('aria-label', '三维地形');
     mount.appendChild(canvas);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     const camera = new THREE.PerspectiveCamera(37, 1, 0.05, 100);
     camera.position.set(4.4, 4.2, 6.5);
     const controls = new OrbitControls(camera, canvas);
@@ -170,8 +237,8 @@ export function TerrainView({ field, exaggeration, tint, active, practice, grade
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('pointercancel', leave);
-      const { surface, base, line, guides, markerGeometry, markers, ends } = terrain;
-      for (const object of [surface, base, line, guides]) { object.geometry.dispose(); object.material.dispose(); }
+      const { surface, base, line, guides, markerGeometry, markers, ends, water } = terrain;
+      for (const object of [surface, base, line, guides, water]) { object.geometry.dispose(); object.material.dispose(); }
       for (const marker of [...markers, ...ends]) marker.material.dispose();
       markerGeometry.dispose();
       renderer.dispose();
@@ -195,6 +262,15 @@ export function TerrainView({ field, exaggeration, tint, active, practice, grade
     terrain.surface.geometry.computeVertexNormals();
     terrain.surface.geometry.computeBoundingSphere();
     terrain.surface.geometry.computeBoundingBox();
+    const waterPositions = terrain.water.geometry.attributes.position as THREE.BufferAttribute;
+    for (const sample of terrain.riverSamples) {
+      const y = elevation(sampleHeight(field, [sample.u, sample.v])) + 0.035;
+      waterPositions.setXYZ(sample.leftIndex, sample.leftX, y, sample.leftZ);
+      waterPositions.setXYZ(sample.rightIndex, sample.rightX, y, sample.rightZ);
+    }
+    waterPositions.needsUpdate = true;
+    terrain.water.geometry.computeVertexNormals();
+    terrain.water.geometry.computeBoundingSphere();
     for (const [i, { u, v }] of FEATURES.entries()) {
       terrain.markers[i].position.copy(groundPoint([u, v], elevation(sampleHeight(field, [u, v])) + 0.09));
     }

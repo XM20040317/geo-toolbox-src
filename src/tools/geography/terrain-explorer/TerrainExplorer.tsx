@@ -130,7 +130,8 @@ export function TerrainExplorer() {
     legend={offline && mode === 'demo' ? <div className="geo-tool-legend">
       教学模拟高程{tint && ' · 由低到高：绿、黄褐、灰白'}
     </div> : undefined}>
-    {offline ? <ReliefScene settings={{ field, interval: landform.interval, exaggeration, tint, contour }}
+    {offline ? <ReliefScene settings={{ field, interval: landform.interval, exaggeration, tint, contour,
+      water: landform.name.includes('河谷') || landform.name.includes('峡谷') }}
       ends={ends} samples={profile?.samples ?? emptySamples} onPick={mode === 'demo' ? selectPoint : undefined} /> :
       <Suspense fallback={<div className="geo-tool-online-loading" role="status">正在启动在线地图…</div>}>
         <OnlineMap basemapMode={basemap} exaggeration={mapExaggeration}

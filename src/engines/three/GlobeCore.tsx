@@ -2,7 +2,10 @@ import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from
 import type { Ref } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeAtmosphereMaterial, makeEarthMaterial, makeEarthTextures } from './earthShader';
+import {
+  earthTextureUrl, makeAtmosphereMaterial, makeCloudMaterial, makeEarthMaterial, makeEarthTextures,
+  type EarthTextureKey,
+} from './earthShader';
 
 export interface GlobeSceneContext {
   scene: THREE.Scene;
@@ -27,6 +30,8 @@ export interface GlobeCoreProps {
   showGraticule?: boolean;
   showSpecialLatitudes?: boolean;
   showAtmosphere?: boolean;
+  /** Slowly drifting 3D cloud layer on top of the surface (default true). */
+  showClouds?: boolean;
   /** Globe spin in radians per second, positive eastward. */
   autoRotateSpeed?: number;
   onGlobeClick?: (lat: number, lon: number) => void;
@@ -80,16 +85,74 @@ function makeLatitudeLines(latitudes: number[], includeMeridians: boolean, color
 }
 
 function makeStars() {
-  const points: THREE.Vector3[] = [];
-  // A Fibonacci sphere distributes faint stars evenly without moving as Earth spins.
-  for (let i = 0; i < 1600; i++) {
-    const lat = THREE.MathUtils.radToDeg(Math.asin(1 - 2 * (i + 0.5) / 1600));
-    points.push(latLonToVec3(lat, i * 137.507764, 45 + (i % 13)));
+  const count = 2400;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  let seed = 0x1a2b3c4d;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const warm = new THREE.Color(0xffc98f);
+  const cool = new THREE.Color(0x9cc4ff);
+  const white = new THREE.Color(0xffffff);
+  const color = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    // A Fibonacci sphere distributes stars evenly without moving as Earth spins.
+    const lat = THREE.MathUtils.radToDeg(Math.asin(1 - 2 * (i + 0.5) / count)) + (random() - 0.5) * 1.1;
+    const lon = i * 137.507764 + (random() - 0.5) * 2;
+    const point = latLonToVec3(lat, lon, 44 + random() * 26);
+    positions[i * 3] = point.x;
+    positions[i * 3 + 1] = point.y;
+    positions[i * 3 + 2] = point.z;
+
+    const bright = random();
+    const magnitude = bright * bright * bright;
+    sizes[i] = 1.15 + magnitude * 3.1;
+    const temperature = random();
+    if (temperature < 0.28) color.copy(cool).lerp(white, random() * 0.55);
+    else if (temperature < 0.62) color.copy(warm).lerp(white, random() * 0.45);
+    else color.copy(white).lerp(random() < 0.5 ? cool : warm, random() * 0.28);
+    const brightness = 0.32 + magnitude * 0.85;
+    colors[i * 3] = color.r * brightness;
+    colors[i * 3 + 1] = color.g * brightness;
+    colors[i * 3 + 2] = color.b * brightness;
   }
-  return new THREE.Points(
-    new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.PointsMaterial({ color: 0xb6ccf9, size: 1.25, sizeAttenuation: false, opacity: 0.4, transparent: true, depthWrite: false }),
-  );
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('starColor', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('starSize', new THREE.BufferAttribute(sizes, 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { pixelRatio: { value: 1 } },
+    vertexShader: /* glsl */`
+      attribute vec3 starColor;
+      attribute float starSize;
+      uniform float pixelRatio;
+      varying vec3 vColor;
+      void main() {
+        vColor = starColor;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = starSize * pixelRatio;
+      }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec3 vColor;
+      void main() {
+        float dist = length(gl_PointCoord - vec2(0.5));
+        float core = smoothstep(0.5, 0.0, dist);
+        float alpha = core * core;
+        gl_FragColor = vec4(vColor, alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const stars = new THREE.Points(geometry, material);
+  stars.frustumCulled = false;
+  return stars;
 }
 
 type LiveScene = {
@@ -100,14 +163,14 @@ type LiveScene = {
 export function GlobeCore({
   ref,
   sunDirection, axialTiltDeg = 0, showGraticule = false, showSpecialLatitudes = false,
-  showAtmosphere = true, autoRotateSpeed = 0, onGlobeClick, onSceneReady, onFrame,
+  showAtmosphere = true, showClouds = true, autoRotateSpeed = 0, onGlobeClick, onSceneReady, onFrame,
 }: GlobeCoreProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const liveScene = useRef<LiveScene | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
   const settings = useEffectEvent(() => ({
-    sunDirection, axialTiltDeg, showGraticule, showSpecialLatitudes, showAtmosphere, autoRotateSpeed,
+    sunDirection, axialTiltDeg, showGraticule, showSpecialLatitudes, showAtmosphere, showClouds, autoRotateSpeed,
   }));
   const notifyReady = useEffectEvent((ctx: GlobeSceneContext) => onSceneReady?.(ctx));
   const notifyFrame = useEffectEvent((ctx: GlobeSceneContext, dt: number) => onFrame?.(ctx, dt));
@@ -147,6 +210,8 @@ export function GlobeCore({
       }
 
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
       const canvas = renderer.domElement;
       canvas.style.display = 'block';
       canvas.style.width = '100%';
@@ -169,12 +234,19 @@ export function GlobeCore({
       const globeGroup = new THREE.Group();
       tilt.add(globeGroup);
       const sun = DEFAULT_SUN.clone();
-      const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 80), makeEarthMaterial(textures.dayTexture, textures.nightTexture, sun));
+      const earthMaterial = makeEarthMaterial(textures.dayTexture, textures.nightTexture, textures.bumpTexture, sun);
+      const cloudMaterial = makeCloudMaterial(textures.cloudTexture, sun);
+      const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 80), earthMaterial);
+      const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.01, 112, 64), cloudMaterial);
+      clouds.renderOrder = 2;
       const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1.055, 80, 48), makeAtmosphereMaterial(sun));
+      atmosphere.renderOrder = 3;
       const graticule = makeLatitudeLines([-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75], true, 0xd1edf8, 0.35);
       const specialLatitudes = makeLatitudeLines([-66.56, -23.44, 0, 23.44, 66.56], false, 0xffd589, 0.93);
       const stars = makeStars();
-      globeGroup.add(surface, atmosphere, graticule, specialLatitudes);
+      const starMaterial = stars.material as THREE.ShaderMaterial;
+      starMaterial.uniforms.pixelRatio.value = renderer.getPixelRatio();
+      globeGroup.add(surface, clouds, atmosphere, graticule, specialLatitudes);
       scene.add(tilt, stars);
 
       const ctx = { scene, globeGroup, camera, renderer };
@@ -184,6 +256,7 @@ export function GlobeCore({
       const orientation = new THREE.Quaternion();
       let destination: THREE.Vector3 | undefined;
       let flightSeconds = 0;
+      let disposed = false;
 
       liveScene.current = {
         ctx,
@@ -192,6 +265,38 @@ export function GlobeCore({
           flightSeconds = 0;
         },
       };
+
+      // Swap procedural frame-0 maps for local NASA-derived WebP textures as they arrive.
+      const loader = new THREE.TextureLoader();
+      const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      const configure = (texture: THREE.Texture, colorSpace: THREE.ColorSpace) => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.anisotropy = anisotropy;
+        texture.colorSpace = colorSpace;
+        texture.needsUpdate = true;
+      };
+      const upgrades: {
+        key: EarthTextureKey; uniform: THREE.IUniform; colorSpace: THREE.ColorSpace; fallback: THREE.Texture;
+      }[] = [
+        { key: 'day', uniform: earthMaterial.uniforms.dayMap, colorSpace: THREE.SRGBColorSpace, fallback: textures.dayTexture },
+        { key: 'night', uniform: earthMaterial.uniforms.nightMap, colorSpace: THREE.SRGBColorSpace, fallback: textures.nightTexture },
+        { key: 'bump', uniform: earthMaterial.uniforms.bumpMap, colorSpace: THREE.NoColorSpace, fallback: textures.bumpTexture },
+        { key: 'clouds', uniform: cloudMaterial.uniforms.cloudMap, colorSpace: THREE.NoColorSpace, fallback: textures.cloudTexture },
+      ];
+      for (const upgrade of upgrades) {
+        loader.load(earthTextureUrl(upgrade.key), (loaded) => {
+          if (disposed || liveScene.current?.ctx !== ctx) {
+            loaded.dispose();
+            return;
+          }
+          configure(loaded, upgrade.colorSpace);
+          upgrade.uniform.value = loaded;
+          upgrade.fallback.dispose();
+        }, undefined, () => {
+          // Keep the procedural fallback if the local image is unavailable.
+        });
+      }
 
       function cancelFocus() { destination = undefined; }
       controls.addEventListener('start', cancelFocus);
@@ -251,6 +356,8 @@ export function GlobeCore({
         sun.normalize();
         tilt.rotation.z = THREE.MathUtils.degToRad(props.axialTiltDeg);
         globeGroup.rotation.y += props.autoRotateSpeed * dt;
+        clouds.rotation.y += dt * 0.013;
+        clouds.visible = props.showClouds;
         graticule.visible = props.showGraticule;
         specialLatitudes.visible = props.showSpecialLatitudes;
         atmosphere.visible = props.showAtmosphere;
@@ -283,6 +390,7 @@ export function GlobeCore({
       }
 
       dispose = () => {
+        disposed = true;
         cancelAnimationFrame(frame);
         disposeOverlays?.();
         observer.disconnect();
@@ -293,12 +401,17 @@ export function GlobeCore({
         canvas.removeEventListener('pointerup', onPointerUp);
         canvas.removeEventListener('pointercancel', clearTap);
         canvas.removeEventListener('lostpointercapture', clearTap);
-        for (const object of [surface, atmosphere, graticule, specialLatitudes, stars]) {
+        for (const object of [surface, clouds, atmosphere, graticule, specialLatitudes, stars]) {
           object.geometry.dispose();
           object.material.dispose();
         }
-        textures.dayTexture.dispose();
-        textures.nightTexture.dispose();
+        const activeTextures = new Set<THREE.Texture>([
+          earthMaterial.uniforms.dayMap.value as THREE.Texture,
+          earthMaterial.uniforms.nightMap.value as THREE.Texture,
+          earthMaterial.uniforms.bumpMap.value as THREE.Texture,
+          cloudMaterial.uniforms.cloudMap.value as THREE.Texture,
+        ]);
+        for (const texture of activeTextures) texture.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         scene.clear();

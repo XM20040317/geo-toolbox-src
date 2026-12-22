@@ -5,14 +5,16 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import { useOnlineStatus } from '../useOnlineStatus';
 import {
-  createOfflineStyle, FIRST_BOUNDARY_LAYER, satelliteSource, SATELLITE_SOURCE_ID, terrainSource, TERRAIN_SOURCE_ID,
+  createOfflineStyle, FIRST_BOUNDARY_LAYER, GLOBE_SKY, MERCATOR_SKY, satelliteSource, SATELLITE_SOURCE_ID,
+  terrainSource, TERRAIN_SOURCE_ID,
 } from './styles';
-import type { BasemapMode } from './styles';
+import type { BasemapMode, MapProjection } from './styles';
 
 export type MapFallbackReason = 'offline' | 'tile-error' | 'timeout' | 'unavailable';
 
 export interface GeoMapCoreProps {
   basemapMode?: BasemapMode;
+  projection?: MapProjection;
   exaggeration?: number;
   initialView?: Pick<MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>;
   onMapReady?: (map: MapLibreMap) => void;
@@ -26,7 +28,7 @@ const HILLSHADE_LAYER = 'terrain-hillshade';
 const workerUrl = `data:text/javascript;charset=utf-8,${encodeURIComponent(workerSource)}`;
 
 export function GeoMapCore({
-  basemapMode = 'offline-vector', exaggeration = 1.4, initialView, onMapReady, onFallbackOffline,
+  basemapMode = 'offline-vector', projection = 'mercator', exaggeration = 1.4, initialView, onMapReady, onFallbackOffline,
 }: GeoMapCoreProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -71,6 +73,12 @@ export function GeoMapCore({
       map.remove();
     };
   }, [initialOptions]);
+
+  useEffect(() => {
+    if (!readyMap || mapRef.current !== readyMap) return;
+    readyMap.setProjection({ type: projection });
+    readyMap.setSky(projection === 'globe' ? GLOBE_SKY : MERCATOR_SKY);
+  }, [readyMap, projection]);
 
   useEffect(() => {
     if (!readyMap || mapRef.current !== readyMap || basemapMode === 'offline-vector') return;
@@ -173,11 +181,17 @@ export function GeoMapCore({
   }, [readyMap, exaggeration]);
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', background: '#b4d7e8' }}>
+    <div style={{
+      position: 'relative', width: '100%', height: '100%',
+      // The globe renders over the map canvas space; the native MapLibre sky/atmosphere sits on top of it.
+      background: projection === 'globe'
+        ? 'radial-gradient(circle at 50% 44%, #14335c 0%, #0a1c38 42%, #040a16 100%)'
+        : '#b4d7e8',
+    }}>
       <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} aria-label="交互式地理地图" />
       {unavailable && <p role="status" style={{ position: 'absolute', inset: 0, textAlign: 'center', color: '#132f45' }}>当前设备无法启动 WebGL 地图。</p>}
     </div>
   );
 }
 
-export type { BasemapMode } from './styles';
+export type { BasemapMode, MapProjection } from './styles';

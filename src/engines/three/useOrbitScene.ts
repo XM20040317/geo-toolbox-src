@@ -7,6 +7,7 @@ type OrbitScene = {
   canvas: HTMLCanvasElement;
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
+  renderer: THREE.WebGLRenderer;
 };
 
 type Options = {
@@ -49,7 +50,7 @@ export function useOrbitScene(options: Options, initialize: (view: OrbitScene) =
       controls.maxDistance = 34;
       controls.maxPolarAngle = Math.PI * 0.495;
       controls.update();
-      const cleanup = setup({ scene, canvas, camera, controls });
+      const cleanup = setup({ scene, canvas, camera, controls, renderer });
 
       const resize = () => {
         if (!mount.clientWidth || !mount.clientHeight) return;

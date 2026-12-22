@@ -41,7 +41,7 @@ const entries = [...countries, chinaLand].map((item) => {
 });
 const quizEntries = entries.filter(({ quizzable }) => quizzable);
 const geometry = collection(entries.map(({ id, geometry }) => ({ type: 'Feature', geometry, properties: { id } })));
-const worldView = { center: [0, 24] as [number, number], zoom: 0.95 };
+const worldView = { center: [0, 24] as [number, number], zoom: 1.3 };
 
 function focusCountry(map: MapLibreMap | null, area: Area) {
   if (!map) return;
@@ -99,7 +99,7 @@ export function WorldCountries() {
       : ['case', ['any', ['==', ['get', 'id'], selected], ['in', ['get', 'id'], ['literal', matched]]], 0.94, 0.28]);
   }, [map, practice, selected, target, quiz.picked, query, continent, matched]);
 
-  return <MapWorkbench initialView={worldView} mode={mode} onModeChange={(value) => {
+  return <MapWorkbench defaultProjection="globe" initialView={worldView} mode={mode} onModeChange={(value) => {
     if (mode === value) return;
     setMode(value); select(''); quiz.reset(); map?.flyTo(worldView);
   }} onMapReady={(ready) => {

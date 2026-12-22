@@ -12,7 +12,7 @@ const seasonalColor = 0xf3da7e;
 const rad = THREE.MathUtils.degToRad;
 
 function windStreaks() {
-  const count = 1800;
+  const count = 2000;
   const vertices = new Float32Array(count * 6);
   const seeds = new Float32Array(count * 8);
   for (let i = 0; i < count; i++) {
@@ -25,7 +25,7 @@ function windStreaks() {
   geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
   geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 4));
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { time: { value: 0 }, shift: { value: 0 }, colors: { value: windColors.map((color) => new THREE.Color(color)) } },
     vertexShader: `
       attribute vec4 seed;
@@ -38,11 +38,18 @@ function windStreaks() {
         float progress = fract(seed.z + time * (0.10 + seed.y * 0.05));
         float startLat = band == 0 ? 27.0 : band == 1 ? 33.0 : 83.0;
         float meridional = band == 1 ? 24.0 : -23.0;
-        float elapsed = progress - (1.0 - seed.w) * 0.045;
+        float trail = seed.w;
+        float elapsed = progress - (1.0 - trail) * 0.075;
         float lat = radians(clamp(hemisphere * (startLat + meridional * elapsed) + shift, -89.0, 89.0));
         float lon = radians(seed.y * 360.0 + elapsed * (band == 1 ? 72.0 : -65.0));
         vec3 point = 1.019 * vec3(cos(lat) * cos(lon), sin(lat), -cos(lat) * sin(lon));
-        tint = vec4(colors[band], smoothstep(0.0, 0.08, progress) * smoothstep(0.0, 0.1, 1.0 - progress) * mix(0.12, 0.92, seed.w));
+        // Luminous head-to-tail gradient: dim colored tail, hot head with a near-white tip.
+        vec3 base = colors[band];
+        vec3 col = mix(base * 0.22, base * (0.9 + 0.55 * trail), pow(trail, 1.15));
+        col += vec3(0.16) * smoothstep(0.82, 1.0, trail);
+        float fade = smoothstep(0.0, 0.08, progress) * smoothstep(0.0, 0.12, 1.0 - progress);
+        float alpha = pow(trail, 1.45) * fade * 1.05;
+        tint = vec4(col, alpha);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
       }`,
     fragmentShader: `
@@ -95,27 +102,60 @@ function currentStream(path: readonly Waypoint[], color: number) {
   const length = track.getLength();
   const points = track.getSpacedPoints(160).map((point) => point.setLength(1.026));
   const trace = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.LineBasicMaterial({ color, opacity: 0.52, transparent: true, depthWrite: false }));
-  const count = Math.min(150, Math.ceil(length * 46));
+    new THREE.LineBasicMaterial({
+      color, opacity: 0.36, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    }));
+  const count = Math.min(220, Math.ceil(length * 62));
   const positions = new THREE.BufferAttribute(new Float32Array(count * 6), 3).setUsage(THREE.DynamicDrawUsage);
-  const geometry = new THREE.BufferGeometry().setAttribute('position', positions);
-  const streaks = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color, transparent: true, depthWrite: false }));
+  const trails = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    trails[i * 2] = 0;
+    trails[i * 2 + 1] = 1;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('trail', new THREE.BufferAttribute(trails, 1));
+  const streakMaterial = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { color: { value: new THREE.Color(color) }, opacity: { value: 0.82 }, boost: { value: 0 } },
+    vertexShader: `
+      attribute float trail;
+      uniform vec3 color;
+      uniform float opacity, boost;
+      varying vec4 tint;
+      void main() {
+        vec3 col = mix(color * 0.24, color * (0.92 + 0.55 * trail), pow(trail, 1.15));
+        col += vec3(0.15) * smoothstep(0.84, 1.0, trail);
+        col += col * boost * 0.35;
+        float alpha = pow(trail, 1.5) * opacity * (0.86 + 0.14 * boost);
+        tint = vec4(col, alpha);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec4 tint;
+      void main() {
+        gl_FragColor = tint;
+        #include <colorspace_fragment>
+      }`,
+  });
+  const streaks = new THREE.LineSegments(geometry, streakMaterial);
   streaks.frustumCulled = false;
   const group = new THREE.Group().add(trace, streaks);
   const point = new THREE.Vector3();
   return {
     group,
     highlight(active: boolean) {
-      trace.material.opacity = active ? 0.92 : 0.38;
-      streaks.material.opacity = active ? 1 : 0.78;
+      trace.material.opacity = active ? 0.82 : 0.34;
+      streakMaterial.uniforms.opacity.value = active ? 1 : 0.8;
+      streakMaterial.uniforms.boost.value = active ? 1 : 0;
     },
     animate(time: number) {
       for (let i = 0; i < count; i++) {
         const t = (i / count + time * 0.15 / length) % 1;
         for (let end = 0; end < 2; end++) {
-          const offset = Math.max(0, t - (end ? 0 : 0.015 / length)) * (points.length - 1);
-          const index = Math.floor(offset);
-          point.copy(points[index]).lerp(points[index + 1], offset - index);
+          const offset = Math.max(0, t - (end ? 0 : 0.024 / length)) * (points.length - 1);
+          const index = Math.min(points.length - 2, Math.floor(offset));
+          point.copy(points[index]).lerp(points[index + 1], Math.min(1, offset - index));
           positions.setXYZ(i * 2 + end, point.x, point.y, point.z);
         }
       }

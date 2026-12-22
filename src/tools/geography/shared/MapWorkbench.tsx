@@ -3,21 +3,23 @@ import type { ComponentProps } from 'react';
 import type { Map as MapLibreMap, MapOptions } from 'maplibre-gl';
 import { GeoWorkbenchShell } from '../../../engines/workbench/GeoWorkbenchShell';
 import { GeoMapCore } from '../../../engines/maplibre/GeoMapCore';
-import type { BasemapMode, MapFallbackReason } from '../../../engines/maplibre/GeoMapCore';
+import type { BasemapMode, MapFallbackReason, MapProjection } from '../../../engines/maplibre/GeoMapCore';
 import { useOnlineStatus } from '../../../engines/useOnlineStatus';
 import { ControlButton } from './WorkbenchControls';
 
 type ShellProps = ComponentProps<typeof GeoWorkbenchShell>;
 
-export function MapWorkbench({ onMapReady, initialView, toolbar, ...shell }: Pick<
+export function MapWorkbench({ onMapReady, initialView, toolbar, defaultProjection = 'mercator', ...shell }: Pick<
   ShellProps, 'mode' | 'onModeChange' | 'toolbar' | 'sidePanel' | 'legend' | 'bottomBar'
 > & {
   onMapReady: (map: MapLibreMap) => void;
   initialView?: Pick<MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>;
+  defaultProjection?: MapProjection;
 }) {
   const online = useOnlineStatus();
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [basemap, setBasemap] = useState<BasemapMode>('offline-vector');
+  const [projection, setProjection] = useState<MapProjection>(defaultProjection);
   const [fallback, setFallback] = useState<MapFallbackReason | null>(null);
   const [pitch, setPitch] = useState(false);
 
@@ -44,6 +46,10 @@ export function MapWorkbench({ onMapReady, initialView, toolbar, ...shell }: Pic
         }
       }}
       toolbar={<div className="geo-tool-controls">
+        <div className="geo-tool-controls" role="group" aria-label="地图投影">
+          <ControlButton pressed={projection === 'globe'} disabled={!map} onClick={() => setProjection('globe')}>3D 球面</ControlButton>
+          <ControlButton pressed={projection === 'mercator'} disabled={!map} onClick={() => setProjection('mercator')}>平面</ControlButton>
+        </div>
         <ControlButton pressed={pitch} disabled={!map} onClick={() => {
           map?.easeTo({ pitch: pitch ? 0 : 55 });
           setPitch(!pitch);
@@ -52,6 +58,7 @@ export function MapWorkbench({ onMapReady, initialView, toolbar, ...shell }: Pic
         {(!online || fallback) && <span role="status">{online ? '在线底图不可用，已切换至离线矢量。' : '离线模式'}</span>}
       </div>}>
       <GeoMapCore initialView={initialView ?? { center: [104.5, 35.5], zoom: 3.3 }} basemapMode={basemap}
+        projection={projection}
         onMapReady={(ready) => { setMap(ready); onMapReady(ready); }}
         onFallbackOffline={(reason) => { setBasemap('offline-vector'); setFallback(reason); }} />
     </GeoWorkbenchShell>

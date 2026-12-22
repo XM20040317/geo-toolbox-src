@@ -1,10 +1,35 @@
 import type { FeatureCollection } from 'geojson';
-import type { RasterDEMSourceSpecification, RasterSourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type {
+  RasterDEMSourceSpecification, RasterSourceSpecification, SkySpecification, StyleSpecification,
+} from 'maplibre-gl';
 import { feature } from 'topojson-client';
 import chinaJson from '../../../public/content/geography/world-countries/china-standard.json?raw';
 import { worldTopology } from '../worldTopology';
 
 export type BasemapMode = 'offline-vector' | 'online-satellite' | 'online-terrain-3d';
+export type MapProjection = 'globe' | 'mercator';
+
+/** Subtle atmospheric gradient used when the map is rendered on the 3D globe. */
+export const GLOBE_SKY: SkySpecification = {
+  'sky-color': '#061327',
+  'horizon-color': '#6ea9dd',
+  'fog-color': '#a9cde9',
+  'sky-horizon-blend': 0.55,
+  'horizon-fog-blend': 0.6,
+  'fog-ground-blend': 0.9,
+  'atmosphere-blend': 0.65,
+};
+
+/** Reset the sky to transparent when switching back to the flat Mercator projection. */
+export const MERCATOR_SKY: SkySpecification = {
+  'sky-color': 'transparent',
+  'horizon-color': 'transparent',
+  'fog-color': 'transparent',
+  'sky-horizon-blend': 0,
+  'horizon-fog-blend': 0,
+  'fog-ground-blend': 1,
+  'atmosphere-blend': 0,
+};
 
 const countries = feature(worldTopology, worldTopology.objects.countries);
 const china = JSON.parse(chinaJson) as FeatureCollection;
