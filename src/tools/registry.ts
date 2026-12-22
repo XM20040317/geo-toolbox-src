@@ -23,6 +23,9 @@ import { manifest as thematicMaps } from './geography/thematic-maps/manifest';
 import { manifest as atmosphereOcean } from './geography/atmosphere-ocean/manifest';
 import { manifest as solarAltitude } from './geography/solar-altitude/manifest';
 import { manifest as terrainExplorer } from './geography/terrain-explorer/manifest';
+import { manifest as weatherHydrology } from './geography/weather-hydrology/manifest';
+import { manifest as seismicVolcano } from './geography/seismic-volcano/manifest';
+import { manifest as moonTides } from './geography/moon-tides/manifest';
 
 /** 工具注册中心。新增工具 = import 它的 manifest 并加进这个数组。 */
 export const tools: ToolManifest[] = [
@@ -49,6 +52,9 @@ export const tools: ToolManifest[] = [
   atmosphereOcean,
   solarAltitude,
   terrainExplorer,
+  weatherHydrology,
+  seismicVolcano,
+  moonTides,
 ];
 
 export const getTool = (id: string): ToolManifest | undefined =>

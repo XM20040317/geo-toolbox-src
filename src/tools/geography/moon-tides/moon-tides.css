@@ -1,0 +1,60 @@
+.moon-phase-window { margin: 0 0 0.55rem; }
+.moon-phase-window figcaption {
+  margin-bottom: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  opacity: 0.78;
+}
+.moon-phase-window svg { display: block; width: min(100%, 15rem); height: auto; margin-inline: auto; border-radius: 0.75rem; }
+.moon-preset-row { display: flex; flex-wrap: wrap; gap: 0.34rem; width: 100%; }
+.geo-workbench__panel .moon-preset-row .geo-tool-button {
+  min-height: 2.3rem;
+  min-width: 0;
+  padding: 0.25rem 0.52rem;
+  font-size: 0.86rem;
+}
+.moon-eclipse-group { margin-bottom: 0.35rem; }
+.geo-tool-facts.moon-facts { grid-template-columns: auto minmax(0, 1fr); }
+.geo-tool-facts.moon-facts dd { text-align: right; }
+.geo-tool-facts.moon-facts dt { white-space: nowrap; }
+.moon-tide-meter {
+  margin: 0.35rem 0 0.65rem;
+  padding: 0.55rem 0.65rem 0.5rem;
+  border: 1px solid var(--geo-edge);
+  border-radius: 0.65rem;
+  background: rgb(8 20 38 / 46%);
+}
+.moon-meter-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; font-size: 0.86rem; }
+.moon-meter-head strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.moon-meter-track {
+  position: relative;
+  height: 0.72rem;
+  margin: 0.5rem 0 0.28rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(115 150 185 / 22%);
+}
+.moon-meter-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #4f8dff, #58d9ff);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+.moon-meter-fill[data-category="spring"] { background: linear-gradient(90deg, #ff9d4c, #ffd36a); }
+.moon-meter-fill[data-category="neap"] { background: linear-gradient(90deg, #5a7cff, #72c7ff); }
+.moon-meter-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgb(255 255 255 / 62%);
+}
+.moon-meter-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}

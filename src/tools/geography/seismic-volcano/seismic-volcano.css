@@ -1,0 +1,72 @@
+.seismic-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.seismic-toast {
+  margin: 0.4rem 0 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--geo-edge);
+  border-radius: 0.5rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.seismic-toast--error { border-color: #e08663; background: rgb(224 134 99 / 14%); }
+.seismic-toast--success { border-color: #5bc396; background: rgb(91 195 150 / 14%); }
+.seismic-toast--loading { opacity: 0.86; }
+.seismic-hint { margin: 0.15rem 0 0.55rem; font-size: 0.86rem; line-height: 1.45; opacity: 0.82; }
+.seismic-detail { margin-bottom: 0.55rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--geo-edge); }
+.seismic-detail-head { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.35rem; font-size: 1rem; }
+.seismic-badge {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  color: #0a1420;
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.seismic-badge--volcano { color: #231008; background: #ff8a4c; }
+.seismic-detail .geo-tool-telemetry { margin: 0 0 0.45rem; padding-bottom: 0.4rem; }
+.seismic-detail-desc { margin: 0.25rem 0 0; font-size: 0.88rem; line-height: 1.5; }
+.seismic-tabs { margin: 0.25rem 0 0.5rem; }
+.seismic-list { display: grid; gap: 0.3rem; max-height: 40vh; overflow: auto; padding-right: 0.15rem; }
+.seismic-list-title { margin: 0.4rem 0.1rem 0.1rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; opacity: 0.68; }
+.geo-workbench__panel .seismic-list .seismic-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.28rem 0.45rem;
+  border-color: rgb(119 151 174 / 45%);
+  background: rgb(255 255 255 / 5%);
+  color: inherit;
+  text-align: left;
+}
+.seismic-item[aria-pressed="true"] { color: var(--geo-active-ink); background: var(--geo-active); border-color: transparent; }
+.seismic-item[aria-pressed="true"] small { opacity: 0.82; }
+.seismic-mag {
+  flex: 0 0 auto;
+  min-width: 3rem;
+  padding: 0.08rem 0.25rem;
+  border: 1px solid;
+  border-radius: 0.35rem;
+  background: rgb(4 12 24 / 55%);
+  font-size: 0.78rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.seismic-item[aria-pressed="true"] .seismic-mag { background: rgb(0 0 0 / 18%); }
+.seismic-item-text { display: grid; min-width: 0; gap: 0.05rem; }
+.seismic-item-text strong { font-size: 0.86rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.seismic-item-text small { font-size: 0.72rem; opacity: 0.72; }
+.seismic-volcano-dot {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  color: #ffd0a8;
+  background: rgb(255 122 58 / 22%);
+  font-size: 0.62rem;
+}

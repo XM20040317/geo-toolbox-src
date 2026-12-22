@@ -8,6 +8,7 @@ import {
   IconCircleCheck, IconUsersGroup, IconTrophy, IconCrown, IconArrowBackUp, IconCards,
   IconGridDots, IconCloudRain, IconQuestionMark, IconDice, IconChartPie, IconMoodSmile,
   IconChartBar, IconSitemap, IconCompass, IconRuler, IconNorthStar, IconMountain, IconSun,
+  IconCloudStorm, IconVolcano, IconMoonStars,
 } from '@tabler/icons-react';
 
 const ICONS: Record<string, TablerIcon> = {
@@ -24,6 +25,7 @@ const ICONS: Record<string, TablerIcon> = {
   dice: IconDice, 'chart-pie': IconChartPie, 'mood-smile': IconMoodSmile,
   'chart-bar': IconChartBar, sitemap: IconSitemap, compass: IconCompass,
   ruler: IconRuler, 'north-star': IconNorthStar, mountain: IconMountain, sun: IconSun,
+  'cloud-storm': IconCloudStorm, volcano: IconVolcano, 'moon-stars': IconMoonStars,
 };
 
 export function Icon(
