@@ -44,6 +44,22 @@
 .geo-tool-plate .pt-canvas-hint { display: none; }
 .geo-tool-stage-list { padding-left: 1.4rem; margin: 0.5rem 0; }
 .geo-tool-stage-list [aria-current="step"] { font-weight: 750; color: var(--geo-active); }
+.geo-tool-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.92rem; }
+.geo-tool-key > span { white-space: nowrap; }
+.geo-tool-swatch { display: inline-block; width: 0.75em; height: 0.75em; margin-inline-end: 0.4em; border-radius: 50%; }
+.geo-tool-current-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.geo-tool-current-list button { text-align: start; }
+.geo-tool-online-loading { display: grid; place-items: center; }
+.geo-tool-telemetry {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));
+  gap: 0.4rem 0.8rem;
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--geo-edge);
+  font-size: 0.92rem;
+}
+.geo-tool-telemetry dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 48rem) {
   .hc-page--workbench > .geo-workbench { display: flex; flex-direction: column; gap: 0.45rem; padding-bottom: 0.65rem; }

@@ -1,6 +1,8 @@
+import { GH, GW, profileFor as sampleProfile, type HeightField, type UV } from '../shared/terrainGrid';
+export { GH, GW, sampleHeight, type HeightField, type UV } from '../shared/terrainGrid';
+
 // 程序生成的教学用地形(高程场),刻意包含五种地形部位:
 // 山峰、山脊、山谷、鞍部、陡崖。坐标用归一化 (u,v) ∈ [0,1],u 向右、v 向下。
-export const GW = 160, GH = 112; // 网格分辨率
 export const INTERVAL = 100;     // 等高距(米)
 
 type Bump = { cu: number; cv: number; amp: number; su: number; sv: number };
@@ -20,8 +22,6 @@ export const PRESETS = [
 ] as const;
 
 export type TerrainPreset = (typeof PRESETS)[number];
-export type HeightField = { values: number[]; min: number; max: number };
-export type UV = readonly [u: number, v: number];
 export const WIDTH_METRES = 3200;
 export const LENGTH_METRES = 2240;
 
@@ -44,32 +44,8 @@ export function heightField(preset: TerrainPreset = PRESETS[0]): HeightField {
   return { values, min, max };
 }
 
-export function sampleHeight(field: HeightField, [u, v]: UV) {
-  const x = Math.max(0, Math.min(u, 1)) * (GW - 1);
-  const y = Math.max(0, Math.min(v, 1)) * (GH - 1);
-  const x0 = Math.min(Math.floor(x), GW - 2);
-  const y0 = Math.min(Math.floor(y), GH - 2);
-  const i = y0 * GW + x0;
-  const dx = x - x0;
-  const dy = y - y0;
-  const top = field.values[i] + (field.values[i + 1] - field.values[i]) * dx;
-  const bottom = field.values[i + GW] + (field.values[i + GW + 1] - field.values[i + GW]) * dx;
-  return top + (bottom - top) * dy;
-}
-
 export function profileFor(field: HeightField, a: UV, b: UV) {
-  const samples = Array.from({ length: 161 }, (_, i) => {
-    const t = i / 160;
-    const point: UV = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    return { point, height: sampleHeight(field, point) };
-  });
-  const heights = samples.map(({ height }) => height);
-  const distance = Math.hypot((b[0] - a[0]) * WIDTH_METRES, (b[1] - a[1]) * LENGTH_METRES);
-  const climbAndDescent = heights.slice(1).reduce((sum, height, index) => sum + Math.abs(height - heights[index]), 0);
-  return {
-    samples, distance, min: Math.min(...heights), max: Math.max(...heights),
-    averageSlope: distance > 0 ? Math.atan(climbAndDescent / distance) * 180 / Math.PI : 0,
-  };
+  return sampleProfile(field, a, b, WIDTH_METRES, LENGTH_METRES);
 }
 
 export type Landform = '山峰' | '山脊' | '山谷' | '鞍部' | '陡崖';

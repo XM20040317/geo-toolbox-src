@@ -7,7 +7,7 @@ import {
   IconWorld, IconScale, IconMusic, IconPalette, IconRun, IconDeviceDesktop, IconMap2,
   IconCircleCheck, IconUsersGroup, IconTrophy, IconCrown, IconArrowBackUp, IconCards,
   IconGridDots, IconCloudRain, IconQuestionMark, IconDice, IconChartPie, IconMoodSmile,
-  IconChartBar, IconSitemap, IconCompass, IconRuler, IconNorthStar, IconMountain,
+  IconChartBar, IconSitemap, IconCompass, IconRuler, IconNorthStar, IconMountain, IconSun,
 } from '@tabler/icons-react';
 
 const ICONS: Record<string, TablerIcon> = {
@@ -23,7 +23,7 @@ const ICONS: Record<string, TablerIcon> = {
   cards: IconCards, 'grid-dots': IconGridDots, 'cloud-rain': IconCloudRain,
   dice: IconDice, 'chart-pie': IconChartPie, 'mood-smile': IconMoodSmile,
   'chart-bar': IconChartBar, sitemap: IconSitemap, compass: IconCompass,
-  ruler: IconRuler, 'north-star': IconNorthStar, mountain: IconMountain,
+  ruler: IconRuler, 'north-star': IconNorthStar, mountain: IconMountain, sun: IconSun,
 };
 
 export function Icon(

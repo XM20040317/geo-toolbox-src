@@ -9,12 +9,14 @@ import {
 } from './styles';
 import type { BasemapMode } from './styles';
 
+export type MapFallbackReason = 'offline' | 'tile-error' | 'timeout' | 'unavailable';
+
 export interface GeoMapCoreProps {
   basemapMode?: BasemapMode;
   exaggeration?: number;
   initialView?: Pick<MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>;
   onMapReady?: (map: MapLibreMap) => void;
-  onFallbackOffline?: (reason: 'offline' | 'tile-error' | 'timeout') => void;
+  onFallbackOffline?: (reason: MapFallbackReason) => void;
 }
 
 const TILE_TIMEOUT_MS = 10_000;
@@ -33,8 +35,9 @@ export function GeoMapCore({
   const [unavailable, setUnavailable] = useState(false);
   const online = useOnlineStatus();
   const notifyReady = useEffectEvent((map: MapLibreMap) => onMapReady?.(map));
-  const notifyFallback = useEffectEvent((reason: 'offline' | 'tile-error' | 'timeout') => onFallbackOffline?.(reason));
+  const notifyFallback = useEffectEvent((reason: MapFallbackReason) => onFallbackOffline?.(reason));
   const getExaggeration = useEffectEvent(() => exaggeration);
+  const basemapRequested = useEffectEvent(() => basemapMode !== 'offline-vector');
 
   useEffect(() => {
     const container = hostRef.current;
@@ -48,7 +51,10 @@ export function GeoMapCore({
       });
     } catch {
       // Defer the update so a discarded Strict Mode mount leaves no state behind.
-      const frame = requestAnimationFrame(() => setUnavailable(true));
+      const frame = requestAnimationFrame(() => {
+        setUnavailable(true);
+        if (basemapRequested()) notifyFallback('unavailable');
+      });
       return () => cancelAnimationFrame(frame);
     }
     mapRef.current = map;
