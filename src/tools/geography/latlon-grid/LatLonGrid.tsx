@@ -1,116 +1,157 @@
 import { useRef, useState } from 'react';
-import { Btn, Icon } from '../../../app/ui';
-import { load, save } from '../../../core/storage';
+import type { MouseEvent } from 'react';
+import { geoEquirectangular, geoGraticule, geoPath } from 'd3-geo';
+import { feature } from 'topojson-client';
+import * as THREE from 'three';
+import { GlobeCore } from '../../../engines/three/GlobeCore';
+import type { GlobeSceneContext } from '../../../engines/three/GlobeCore';
+import { worldTopology } from '../../../engines/worldTopology';
+import { GeoWorkbenchShell } from '../../../engines/workbench/GeoWorkbenchShell';
+import { ControlButton } from '../shared/WorkbenchControls';
+import { disposeOverlay, globePin, greatCircleKm, meridian, placePin } from '../shared/globeOverlays';
+import type { Coordinates } from '../shared/globeOverlays';
 
-const KEY = 'hc.latlon-grid';
-const W = 720, H = 360;
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const sx = (lon: number) => (lon + 180) / 360 * W;
-const sy = (lat: number) => (90 - lat) / 180 * H;
-const lonText = (lon: number) => { const v = Math.round(lon); return v === 0 ? '0°' : v > 0 ? `东经 ${v}°` : `西经 ${-v}°`; };
-const latText = (lat: number) => { const v = Math.round(lat); return v === 0 ? '0°' : v > 0 ? `北纬 ${v}°` : `南纬 ${-v}°`; };
-const randTarget = () => ({ lon: (Math.floor(Math.random() * 35) - 17) * 10, lat: (Math.floor(Math.random() * 17) - 8) * 10 });
+const W = 720;
+const H = 360;
+const projection = geoEquirectangular().scale(W / (2 * Math.PI)).translate([W / 2, H / 2]);
+const path = geoPath(projection);
+const land = path(feature(worldTopology, worldTopology.objects.land)) ?? '';
+const grid = path(geoGraticule().extent([[-180, -90], [180, 90]]).step([15, 15])()) ?? '';
+const xy = ({ lat, lon }: Coordinates) => [(lon + 180) * 2, (90 - lat) * 2];
+const views = ['3D', '2D', '分屏'] as const;
+const defaultPoint = { lat: 39.9, lon: 116.4 };
+const initialTarget = { lat: 30, lon: 90 };
+const passKm = 500;
+const pinpoint = (lat: number, lon: number): Coordinates => ({
+  lat: Math.round(lat * 100) / 100,
+  lon: Math.round(lon * 100) / 100,
+});
 
-type Mode = 'present' | 'practice';
+function coordinateText({ lat, lon }: Coordinates) {
+  return Math.abs(lat).toFixed(2) + '°' + (lat === 0 ? '' : lat > 0 ? 'N' : 'S') + '　'
+    + Math.abs(lon).toFixed(2) + '°' + (lon === 0 || Math.abs(lon) === 180 ? '' : lon > 0 ? 'E' : 'W');
+}
+
+function nextTarget(current: Coordinates) {
+  const lat = (Math.floor(Math.random() * 13) - 6) * 10;
+  const lon = (Math.floor(Math.random() * 35) - 17) * 10;
+  return lat === current.lat && lon === current.lon ? { lat, lon: lon + 10 } : { lat, lon };
+}
+
+function MapPin({ point, target }: { point: Coordinates; target?: boolean }) {
+  const [x, y] = xy(point);
+  const color = target ? '#db850c' : '#00738a';
+  return <g transform={'translate(' + x + ' ' + y + ')'} pointerEvents="none">
+    <circle r="10" fill="white" fillOpacity=".65" stroke={color} strokeWidth="2" />
+    <circle r="5" fill={color} />
+  </g>;
+}
 
 export function LatLonGrid() {
-  const init = load<{ sound?: boolean }>(KEY, {});
-  const [mode, setMode] = useState<Mode>('present');
-  const [sound, setSound] = useState(init.sound ?? true);
-  const [marker, setMarker] = useState({ lon: 120, lat: 30 });
-  const [dragging, setDragging] = useState(false);
-  const [target, setTarget] = useState(randTarget);
-  const [guess, setGuess] = useState<{ lon: number; lat: number } | null>(null);
-  const [result, setResult] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<'demo' | 'practice'>('demo');
+  const [view, setView] = useState<(typeof views)[number]>('分屏');
+  const [layers, setLayers] = useState({ grid: true, latitudes: true, prime: true, hemisphere: false });
+  const [point, setPoint] = useState<Coordinates>(defaultPoint);
+  const [target, setTarget] = useState(initialTarget);
+  const [guess, setGuess] = useState<{ point: Coordinates; distance: number } | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const audio = useRef<AudioContext | null>(null);
+  const overlay = useRef<{ group: THREE.Group; prime: THREE.Line; boundaries: THREE.Group; pin: THREE.Group; targetPin: THREE.Group } | null>(null);
+  const marker = mode === 'demo' ? point : guess?.point ?? null;
+  const visibleTarget = mode === 'practice' && guess ? target : null;
 
-  function beep(freq: number, dur = 0.1) {
-    if (!sound) return;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.06, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.start(); o.stop(ctx.currentTime + dur);
-    } catch { /* audio unavailable */ }
+  function toggle(layer: keyof typeof layers) {
+    setLayers((previous) => ({ ...previous, [layer]: !previous[layer] }));
   }
 
-  function toCoord(clientX: number, clientY: number) {
-    // 用 SVG 的屏幕变换矩阵反算到 viewBox 用户坐标,正确处理 viewBox 偏移/缩放与留白
-    const svg = svgRef.current!;
-    const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return { lon: 0, lat: 0 };
-    const p = pt.matrixTransform(ctm.inverse());
-    return { lon: clamp(p.x / W * 360 - 180, -180, 180), lat: clamp(90 - p.y / H * 180, -90, 90) };
-  }
-
-  function onDown(e: React.PointerEvent) {
-    if (mode === 'present') {
-      setDragging(true);
-      svgRef.current?.setPointerCapture(e.pointerId);
-      setMarker(toCoord(e.clientX, e.clientY));
-    } else if (result === null) {
-      const raw = toCoord(e.clientX, e.clientY);
-      const g = { lon: Math.round(raw.lon / 5) * 5, lat: Math.round(raw.lat / 5) * 5 }; // 吸附到最近 5°
-      setGuess(g);
-      const ok = Math.abs(g.lon - target.lon) <= 5 && Math.abs(g.lat - target.lat) <= 5;
-      setResult(ok);
-      setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
-      if (ok) { beep(880, 0.1); window.setTimeout(() => beep(1175, 0.14), 90); } else beep(200, 0.16);
+  function pick(lat: number, lon: number) {
+    const selected = pinpoint(lat, lon);
+    if (mode === 'demo') {
+      setPoint(selected);
+    } else if (!guess) {
+      const distance = greatCircleKm(target, selected);
+      setGuess({ point: selected, distance });
+      setScore(({ right, total }) => ({ right: right + Number(distance <= passKm), total: total + 1 }));
     }
   }
-  function onMove(e: React.PointerEvent) { if (mode === 'present' && dragging) setMarker(toCoord(e.clientX, e.clientY)); }
-  function onUp() { setDragging(false); }
-  function next() { setTarget(randTarget()); setGuess(null); setResult(null); }
-  function chooseMode(m: Mode) { setMode(m); setGuess(null); setResult(null); }
-  function toggleSound() { setSound((s) => { const v = !s; save(KEY, { sound: v }); return v; }); }
 
-  const lons: number[] = []; for (let l = -180; l <= 180; l += 10) lons.push(l);
-  const lats: number[] = []; for (let l = -90; l <= 90; l += 10) lats.push(l);
-  const axisLon = [-180, -120, -60, 0, 60, 120, 180];
-  const axisLat = [90, 60, 30, 0, -30, -60, -90];
+  function pickMap(event: MouseEvent<SVGSVGElement>) {
+    const ctm = event.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+    if (x >= 0 && x <= W && y >= 0 && y <= H) pick(90 - y / 2, x / 2 - 180);
+  }
+
+  function onSceneReady({ globeGroup }: GlobeSceneContext) {
+    const group = new THREE.Group();
+    const prime = meridian(0, 0xd49aff, 0.95, 1.012);
+    const boundaries = new THREE.Group();
+    boundaries.add(meridian(-20, 0x71ffd2, 0.95, 1.012), meridian(160, 0x71ffd2, 0.95, 1.012));
+    const pin = globePin(0x54ecfb);
+    const targetPin = globePin(0xffbe53);
+    group.add(prime, boundaries, pin, targetPin);
+    globeGroup.add(group);
+    overlay.current = { group, prime, boundaries, pin, targetPin };
+    return () => {
+      disposeOverlay(group);
+      overlay.current = null;
+    };
+  }
+
+  function updateOverlay() {
+    const current = overlay.current;
+    if (!current) return;
+    current.prime.visible = layers.prime;
+    current.boundaries.visible = layers.hemisphere;
+    placePin(current.pin, marker);
+    placePin(current.targetPin, visibleTarget);
+  }
+
+  const onHemisphereBoundary = point.lon === -20 || point.lon === 160;
+  const eastWest = onHemisphereBoundary ? '东西半球分界线' : point.lon > -20 && point.lon < 160 ? '东半球' : '西半球';
+  const band = Math.abs(point.lat) < 30 ? '低纬' : Math.abs(point.lat) < 60 ? '中纬' : '高纬';
 
   return (
-    <div className="ll">
-      <div className="ll-bar">
-        <div className="seg">
-          <button className={mode === 'present' ? 'on' : ''} onClick={() => chooseMode('present')}>演示</button>
-          <button className={mode === 'practice' ? 'on' : ''} onClick={() => chooseMode('practice')}>练习</button>
-        </div>
-        {mode === 'present' ? (
-          <div className="ll-read">经度 <b>{lonText(marker.lon)}</b> · 纬度 <b>{latText(marker.lat)}</b></div>
-        ) : (
-          <>
-            <div className="ll-read">目标:<b>{lonText(target.lon)},{latText(target.lat)}</b></div>
-            {result !== null && <span className={`ll-result ${result ? 'ok' : 'no'}`}>{result ? '✓ 正确' : '✗ 再看看'}</span>}
-            <span className="ll-score">得分 {score.right} / {score.total}</span>
-          </>
-        )}
-        <div style={{ flex: 1 }} />
-        {mode === 'practice' && <Btn variant="coral" onClick={next} disabled={result === null}><Icon name="refresh" /> 下一题</Btn>}
-        <button className={`tg${sound ? ' on' : ''}`} onClick={toggleSound}><Icon name={sound ? 'volume' : 'volume-off'} size={16} /> 音效</button>
+    <GeoWorkbenchShell mode={mode} onModeChange={setMode} toolbar={<div className="geo-tool-controls">
+      {views.map((option) => <ControlButton key={option} pressed={view === option} onClick={() => setView(option)}>{option}</ControlButton>)}
+      <ControlButton pressed={layers.grid} onClick={() => toggle('grid')}>经纬网</ControlButton>
+      <ControlButton pressed={layers.latitudes} onClick={() => toggle('latitudes')}>赤道／回归线／极圈</ControlButton>
+      <ControlButton pressed={layers.prime} onClick={() => toggle('prime')}>本初子午线</ControlButton>
+      <ControlButton pressed={layers.hemisphere} onClick={() => toggle('hemisphere')}>东西半球分界</ControlButton>
+    </div>} legend={<span className="geo-tool-legend">{mode === 'demo' ? '点击地球或地图定位' : '青色为作答位置，金色为目标位置'}</span>}
+      sidePanel={mode === 'demo' ? <>
+        <h2 className="geo-tool-heading">定位结果</h2>
+        <dl className="geo-tool-facts" aria-live="polite">
+          <dt>坐标</dt><dd>{coordinateText(point)}</dd>
+          <dt>南北半球</dt><dd>{point.lat === 0 ? '赤道' : point.lat > 0 ? '北半球' : '南半球'}</dd>
+          <dt>东西半球</dt><dd>{eastWest}</dd><dt>纬度带</dt><dd>{band}</dd>
+        </dl>
+      </> : <div className="geo-tool-quiz">
+        <div className="geo-tool-quiz-heading"><strong>坐标定位</strong><span>得分 {score.right} / {score.total}</span></div>
+        <p>在地球或地图上找出 {coordinateText(target)}。</p>
+        {guess ? <p role="status">作答 {coordinateText(guess.point)}。大圆距离误差 {Math.round(guess.distance).toLocaleString('zh-CN')} 千米。</p>
+          : <p>误差在 {passKm} 千米以内得 1 分。</p>}
+        <ControlButton disabled={!guess} onClick={() => { setTarget(nextTarget(target)); setGuess(null); }}>下一题</ControlButton>
+      </div>}>
+      <div className="geo-tool-views" data-split={view === '分屏'}>
+        {view !== '2D' && <div className="geo-tool-scene">
+          <GlobeCore showGraticule={layers.grid} showSpecialLatitudes={layers.latitudes} onGlobeClick={pick}
+            onSceneReady={onSceneReady} onFrame={updateOverlay} />
+        </div>}
+        {view !== '3D' && <div className="geo-tool-scene geo-tool-planar">
+          <svg viewBox={'0 0 ' + W + ' ' + H} className="geo-tool-map" aria-label="二维等距圆柱经纬网" onClick={pickMap}>
+            <rect width={W} height={H} fill="#b8dce7" />
+            <path d={land} fill="#ecedcf" stroke="#748f83" strokeWidth=".7" />
+            {layers.grid && <path d={grid} fill="none" stroke="#42647b" strokeWidth=".55" opacity=".55" />}
+            {layers.latitudes && [-66.56, -23.44, 0, 23.44, 66.56].map((lat) => <line key={lat}
+              x1="0" x2={W} y1={(90 - lat) * 2} y2={(90 - lat) * 2} stroke="#955607" strokeWidth="1.35" />)}
+            {layers.prime && <line x1={W / 2} x2={W / 2} y1="0" y2={H} stroke="#7b3fb6" strokeWidth="1.6" />}
+            {layers.hemisphere && [-20, 160].map((lon) => <line key={lon} x1={(lon + 180) * 2} x2={(lon + 180) * 2}
+              y1="0" y2={H} stroke="#006d5b" strokeWidth="1.6" strokeDasharray="5 3" />)}
+            {visibleTarget && <MapPin point={visibleTarget} target />}
+            {marker && <MapPin point={marker} />}
+          </svg>
+        </div>}
       </div>
-
-      <div className="ll-board">
-        <svg ref={svgRef} viewBox={`-46 -18 ${W + 76} ${H + 52}`} className="ll-svg"
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} xmlns="http://www.w3.org/2000/svg">
-          {lons.map((l) => <line key={`o${l}`} x1={sx(l)} y1={0} x2={sx(l)} y2={H} className={l === 0 ? 'll-pm' : l % 30 === 0 ? 'll-major' : 'll-grid'} />)}
-          {lats.map((l) => <line key={`a${l}`} x1={0} y1={sy(l)} x2={W} y2={sy(l)} className={l === 0 ? 'll-eq' : l % 30 === 0 ? 'll-major' : 'll-grid'} />)}
-          {axisLon.map((l) => <text key={`lx${l}`} x={sx(l)} y={H + 18} className="ll-tick" textAnchor="middle">{l === 0 ? '0°' : l > 0 ? `${l}°E` : `${-l}°W`}</text>)}
-          {axisLat.map((l) => <text key={`ly${l}`} x={-8} y={sy(l) + 4} className="ll-tick" textAnchor="end">{l === 0 ? '0°' : l > 0 ? `${l}°N` : `${-l}°S`}</text>)}
-          {mode === 'present' && <>
-            <line x1={sx(marker.lon)} y1={0} x2={sx(marker.lon)} y2={H} className="ll-cross" />
-            <line x1={0} y1={sy(marker.lat)} x2={W} y2={sy(marker.lat)} className="ll-cross" />
-            <circle cx={sx(marker.lon)} cy={sy(marker.lat)} r={7} className="ll-marker" />
-          </>}
-          {mode === 'practice' && guess && <circle cx={sx(guess.lon)} cy={sy(guess.lat)} r={7} className="ll-marker" />}
-          {mode === 'practice' && result !== null && <circle cx={sx(target.lon)} cy={sy(target.lat)} r={10} className="ll-target" />}
-        </svg>
-      </div>
-    </div>
+    </GeoWorkbenchShell>
   );
 }

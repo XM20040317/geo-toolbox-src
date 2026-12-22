@@ -17,5 +17,6 @@ export type ToolManifest = {
   icon: string;               // tabler 图标名(不含 ti- 前缀)
   accent: string;             // 工具主色(CSS 变量或 hex)
   offlineReady: boolean;
+  layout?: 'workbench';
   entry: () => Promise<{ default: ComponentType }>;  // 懒加载工具组件
 };

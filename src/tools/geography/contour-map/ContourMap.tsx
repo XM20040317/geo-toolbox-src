@@ -1,143 +1,172 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { contours as d3contours } from 'd3-contour';
 import { geoIdentity, geoPath } from 'd3-geo';
-import { Btn, Icon } from '../../../app/ui';
-import { load, save } from '../../../core/storage';
-import { FEATURES, GH, GW, INTERVAL, LANDFORMS, RIVER, heightField, tintFor, type Landform } from './terrain';
+import { GeoWorkbenchShell } from '../../../engines/workbench/GeoWorkbenchShell';
+import { ControlButton, ControlRange } from '../shared/WorkbenchControls';
+import { QuizCard } from '../shared/QuizCard';
+import { useQuiz } from '../shared/useQuiz';
+import { FEATURES, GH, GW, INTERVAL, LANDFORMS, PRESETS, RIVER, heightField, profileFor, tintFor } from './terrain';
+import type { UV } from './terrain';
+import { TerrainView } from './TerrainView';
 
-const KEY = 'hc.contour-map';
-const S = 4.5, SW = GW * S, SH = GH * S; // 720 × 504
-type Mode = 'present' | 'practice';
-const rand = () => FEATURES[Math.floor(Math.random() * FEATURES.length)].id;
+const W = GW - 1;
+const H = GH - 1;
+const path = geoPath(geoIdentity().translate([-0.5, -0.5]));
+const toMap = ([u, v]: UV) => [u * W, v * H] as const;
+const views = ['二维', '三维', '分屏'] as const;
+const blankProfile: ReturnType<typeof profileFor>['samples'] = [];
+const colours = { correct: '#16714c', incorrect: '#a62444', active: '#875312', neutral: '#17546b' };
+
+function ProfileChart({ profile }: { profile: ReturnType<typeof profileFor> }) {
+  const low = Math.floor(profile.min / 50) * 50;
+  const high = Math.max(low + 50, Math.ceil(profile.max / 50) * 50);
+  const baseline = 95;
+  const points = profile.samples.map(({ height }, i) => [
+    48 + 408 * i / (profile.samples.length - 1), baseline - (height - low) / (high - low) * 74,
+  ]);
+  const curve = points.map(([x, y], i) => (i === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2)).join(' ');
+  return <div className="geo-tool-transect">
+    <svg viewBox="0 0 480 124" role="img" aria-label="A 到 B 地形剖面图">
+      <text x="48" y="13" fill="currentColor" fontSize="12">海拔（米）</text>
+      <path d={curve + ' L456 95 H48 Z'} fill="#bb873b" opacity=".22" />
+      <path d={curve} fill="none" stroke="var(--geo-active)" strokeWidth="2.5" />
+      <path d="M48 20V95H456" fill="none" stroke="var(--geo-edge)" />
+      <g fill="currentColor" fontSize="11">
+        <text x="40" y="25" textAnchor="end">{high}</text><text x="40" y="97" textAnchor="end">{low}</text>
+        <text x="48" y="112">A · 0</text><text x="456" y="112" textAnchor="end">B · {Math.round(profile.distance)} 米</text>
+      </g>
+    </svg>
+    <dl className="geo-tool-facts" aria-live="polite">
+      <dt>最高／最低</dt><dd>{Math.round(profile.max)}／{Math.round(profile.min)} 米</dd>
+      <dt>水平距离</dt><dd>{Math.round(profile.distance)} 米</dd>
+      <dt>平均坡度</dt><dd>{profile.averageSlope.toFixed(1)}°</dd>
+    </dl>
+  </div>;
+}
 
 export function ContourMap() {
-  const init = load<{ sound?: boolean }>(KEY, {});
-  const [mode, setMode] = useState<Mode>('present');
-  const [sound, setSound] = useState(init.sound ?? true);
-  const [qid, setQid] = useState<string>(rand);
-  const [picked, setPicked] = useState<Landform | null>(null);
-  const [score, setScore] = useState({ right: 0, total: 0 });
-  const audio = useRef<AudioContext | null>(null);
-
+  const [mode, setMode] = useState<'demo' | 'practice'>('demo');
+  const [view, setView] = useState<(typeof views)[number]>('分屏');
+  const [preset, setPreset] = useState<(typeof PRESETS)[number]>(PRESETS[0]);
+  const [exaggeration, setExaggeration] = useState(1.25);
+  const [tint, setTint] = useState(true);
+  const [interval, setIntervalValue] = useState(INTERVAL);
+  const [hover, setHover] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>('peakA');
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [drawing, setDrawing] = useState(false);
+  const [transect, setTransect] = useState<UV[]>([]);
+  const quiz = useQuiz();
+  const field = useMemo(() => heightField(preset), [preset]);
   const bands = useMemo(() => {
-    const f = heightField();
-    const levels: number[] = [];
-    for (let l = Math.ceil(f.min / INTERVAL) * INTERVAL; l < f.max; l += INTERVAL) levels.push(l);
-    const cs = d3contours().size([GW, GH]).thresholds(levels)(f.values);
-    const pg = geoPath(geoIdentity().scale(S));
-    return cs.map((c) => ({ value: c.value, d: pg(c) ?? '' }));
-  }, []);
+    const levels = [];
+    for (let level = Math.ceil(field.min / interval) * interval; level < field.max; level += interval) levels.push(level);
+    return d3contours().size([GW, GH]).thresholds(levels)(field.values);
+  }, [field, interval]);
+  const guides = useMemo(() => bands.flatMap((band) => band.coordinates.flatMap((polygon) => polygon.map((ring) =>
+    ring.map(([x, y]): UV => [Math.max(0, Math.min(1, (x - 0.5) / W)), Math.max(0, Math.min(1, (y - 0.5) / H))])))), [bands]);
+  const profile = useMemo(() => transect.length === 2 ? profileFor(field, transect[0], transect[1]) : null, [field, transect]);
+  const question = FEATURES[questionIndex];
+  const active = mode === 'practice' ? question.id : hover ?? focus;
+  const highlighted = FEATURES.find((item) => item.id === active);
+  const grade = mode === 'practice' && quiz.picked !== null ? quiz.picked === question.type ? 'correct' : 'incorrect' : undefined;
+  const visibleTint = mode === 'demo' ? tint : false;
 
-  function beep(freq: number, dur = 0.1) {
-    if (!sound) return;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.06, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.start(); o.stop(ctx.currentTime + dur);
-    } catch { /* audio unavailable */ }
+  function clickMap(event: MouseEvent<SVGSVGElement>) {
+    if (!drawing || mode === 'practice') return;
+    const ctm = event.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+    if (x < 0 || x > W || y < 0 || y > H) return;
+    const point: UV = [x / W, y / H];
+    setTransect((previous) => previous.length === 1 && Math.hypot(point[0] - previous[0][0], point[1] - previous[0][1]) > 0.002
+      ? [previous[0], point] : [point]);
   }
 
-  const ux = (u: number) => u * SW, vy = (v: number) => v * SH;
-  const riverD = RIVER.map((p, i) => `${i ? 'L' : 'M'}${ux(p[0]).toFixed(1)} ${vy(p[1]).toFixed(1)}`).join(' ');
-  const feat = FEATURES.find((f) => f.id === qid)!;
-  const reveal = mode === 'present' || picked != null;
-
-  function chooseMode(m: Mode) { if (m === mode) return; setMode(m); setPicked(null); }
-  function answer(t: Landform) {
-    if (picked) return;
-    setPicked(t);
-    const ok = t === feat.type;
-    setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }));
-    if (ok) { beep(880, 0.12); window.setTimeout(() => beep(1175, 0.16), 100); } else beep(300, 0.18);
+  function toggleDrawing() {
+    if (!drawing && view === '三维') setView('分屏');
+    setDrawing(!drawing);
   }
-  function next() { setQid(rand()); setPicked(null); }
-  function toggleSound() { setSound((s) => { const v = !s; save(KEY, { sound: v }); return v; }); }
+
+  function changeMode(next: typeof mode) {
+    if (next === mode) return;
+    setMode(next);
+    if (next === 'practice') {
+      setDrawing(false);
+      if (view === '三维') setView('分屏');
+      quiz.reset();
+    }
+  }
 
   return (
-    <div className="cm">
-      <div className="cm-top">
-        <div className="seg">
-          <button className={mode === 'present' ? 'on' : ''} onClick={() => chooseMode('present')}>演示</button>
-          <button className={mode === 'practice' ? 'on' : ''} onClick={() => chooseMode('practice')}>练习</button>
+    <GeoWorkbenchShell mode={mode} onModeChange={changeMode}
+      toolbar={<div className="geo-tool-controls">
+        {views.map((option) => <ControlButton key={option} pressed={view === option} disabled={option === '三维' && mode === 'practice'}
+          onClick={() => { setView(option); if (option === '三维') setDrawing(false); }}>{option}</ControlButton>)}
+        <select aria-label="地形预设" value={preset.id} onChange={(event) => setPreset(PRESETS.find(({ id }) => id === event.target.value) ?? PRESETS[0])}>
+          {PRESETS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+        <ControlButton pressed={visibleTint} disabled={mode === 'practice'} onClick={() => setTint(!tint)}>分层设色</ControlButton>
+        <ControlButton onClick={() => setIntervalValue(interval === 50 ? 100 : interval === 100 ? 200 : 50)}>等高距 {interval} 米</ControlButton>
+        {mode === 'demo' && <ControlButton pressed={drawing} onClick={toggleDrawing}>剖面划线</ControlButton>}
+      </div>}
+      sidePanel={mode === 'practice' ? <QuizCard quiz={quiz}
+        question={{ prompt: '等高线图上标记的位置属于哪种地形？', options: LANDFORMS, answer: question.type, explanation: question.how + '。' }}
+        onNext={() => { setQuestionIndex((questionIndex + 1) % FEATURES.length); quiz.reset(); }} />
+        : highlighted && !drawing ? <>
+          <h2 className="geo-tool-heading">{highlighted.type}</h2><p>{highlighted.how}。</p>
+          <div className="geo-tool-controls">{FEATURES.filter(({ id }) => id !== 'peakB').map((item) =>
+            <ControlButton key={item.id} pressed={focus === item.id} onClick={() => setFocus(item.id)}>{item.type}</ControlButton>)}</div>
+        </> : undefined}
+      legend={<div className="geo-tool-legend">
+        {mode === 'demo' && drawing ? transect.length === 1 ? '在二维图上选择终点 B' : '在二维图上先后点击 A、B' : '同一地形的等高线与三维模型'}
+      </div>}
+      bottomBar={mode === 'demo' ? <>
+        {profile && <ProfileChart profile={profile} />}
+        <div className="geo-tool-controls">
+          <ControlRange label="垂直夸张" min={0.5} max={3} step={0.05} value={exaggeration}
+            text={exaggeration.toFixed(2) + '×'} onChange={setExaggeration} />
+          {transect.length > 0 && <ControlButton onClick={() => setTransect([])}>清除剖面线</ControlButton>}
         </div>
-        {mode === 'practice' && <span className="cg-score">得分 {score.right} / {score.total}</span>}
-        <div style={{ flex: 1 }} />
-        <span className="cm-iv">等高距 {INTERVAL} 米</span>
-        <button className={`tg${sound ? ' on' : ''}`} onClick={toggleSound}><Icon name={sound ? 'volume' : 'volume-off'} size={16} /> 音效</button>
-        {mode === 'practice' && <Btn variant="coral" onClick={next} disabled={!picked}><Icon name="refresh" /> 下一题</Btn>}
-      </div>
-
-      <div className="cm-main">
-        <div className="cm-board">
-          <svg viewBox={`0 0 ${SW} ${SH}`} className="cm-svg" xmlns="http://www.w3.org/2000/svg">
-            <rect x={0} y={0} width={SW} height={SH} fill="#CBE3AE" />
-            {/* 分层设色 */}
-            {bands.map((b, i) => <path key={`f${i}`} d={b.d} fill={tintFor(b.value)} />)}
-            {/* 等高线(每 500 米为计曲线,加粗) */}
-            {bands.map((b, i) => (
-              <path key={`l${i}`} d={b.d} fill="none" stroke="#9A6B3F"
-                strokeWidth={b.value % 500 === 0 ? 1.6 : 0.8} strokeOpacity={b.value % 500 === 0 ? 0.85 : 0.55} />
-            ))}
-            {/* 山谷里的河流 */}
-            <path d={riverD} fill="none" stroke="#378ADD" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
-
-            {mode === 'present'
-              ? FEATURES.map((f) => (
-                <g key={f.id} transform={`translate(${ux(f.u)} ${vy(f.v)})`}>
-                  <circle r={6} fill="var(--navy)" stroke="#fff" strokeWidth={2} />
-                  <text y={-12} textAnchor="middle" className="cm-mk">{f.type}</text>
-                </g>
-              ))
-              : (
-                <g transform={`translate(${ux(feat.u)} ${vy(feat.v)})`}>
-                  <circle className="cm-pulse" r={16} fill="none" stroke="var(--coral)" strokeWidth={2.5} />
-                  <circle r={9} fill="var(--coral)" stroke="#fff" strokeWidth={2} />
-                  <text y={5} textAnchor="middle" fill="#fff" fontWeight={800} fontSize={13}>?</text>
-                </g>
-              )}
+      </> : undefined}>
+      <div className="geo-tool-views" data-split={view === '分屏'}>
+        {view !== '三维' && <div className="geo-tool-scene geo-tool-planar">
+          <svg viewBox={'-4 -4 ' + (W + 8) + ' ' + (H + 8)} className="geo-tool-map" aria-label="二维等高线图"
+            onClick={clickMap} onPointerLeave={() => setHover(null)}>
+            <rect width={W} height={H} rx="1" fill={visibleTint ? tintFor(field.min) : '#f5f4e8'} />
+            {bands.map((band) => <path key={band.value} d={path(band) ?? ''} fill={visibleTint ? tintFor(band.value) : 'none'}
+              stroke="#556453" strokeWidth=".31" />)}
+            {mode === 'demo' && <polyline points={RIVER.map(toMap).map((point) => point.join(',')).join(' ')}
+              stroke="#347da0" strokeWidth=".75" fill="none" pointerEvents="none" />}
+            {mode === 'demo' && transect.length === 2 && <polyline points={transect.map(toMap).map((point) => point.join(',')).join(' ')}
+              stroke="#774300" strokeWidth=".85" strokeDasharray="1.8 1" fill="none" pointerEvents="none" />}
+            {FEATURES.filter(({ id }) => mode === 'demo' || id === question.id).map((item) => {
+              const [x, y] = toMap([item.u, item.v]);
+              const selected = active === item.id;
+              return <g key={item.id} transform={'translate(' + x + ' ' + y + ')'} style={{ cursor: drawing ? 'crosshair' : 'pointer' }}
+                onPointerEnter={() => { if (!drawing && mode === 'demo') setHover(item.id); }}
+                onPointerLeave={() => setHover(null)}
+                onClick={(event) => { if (!drawing && mode === 'demo') { event.stopPropagation(); setFocus(item.id); } }}>
+                <circle r={selected ? 2.85 : 1.85} stroke="#fffaf0" strokeWidth=".7"
+                  fill={selected ? grade ? colours[grade] : colours.active : colours.neutral} />
+                {selected && (mode === 'demo' || grade) && <text x="3.6" y="-1.2" fill="#173743" fontSize="3.6"
+                  stroke="#fffaf0" strokeWidth=".7" paintOrder="stroke">{item.type}</text>}
+              </g>;
+            })}
+            {mode === 'demo' && transect.map((point, i) => {
+              const [x, y] = toMap(point);
+              return <g key={i} pointerEvents="none"><circle cx={x} cy={y} r="2.2" fill="#f8c75a" stroke="#774300" strokeWidth=".6" />
+                <text x={x + 2.8} y={y - 1} fontSize="4" fill="#442e13" paintOrder="stroke" stroke="#fff" strokeWidth=".6">{i ? 'B' : 'A'}</text></g>;
+            })}
           </svg>
-        </div>
-
-        <div className="cm-side">
-          {mode === 'present' ? (
-            <>
-              <div className="cm-side-head">分层设色</div>
-              <ul className="cm-legend">
-                {[700, 600, 500, 400, 300].map((v) => (
-                  <li key={v}><i style={{ background: tintFor(v) }} />{v}–{v + 100} 米</li>
-                ))}
-                <li><i style={{ background: '#CBE3AE' }} />200 米以下</li>
-              </ul>
-              <div className="cm-side-head" style={{ marginTop: 12 }}>地形部位判读</div>
-              <ul className="cm-how">
-                <li><b>山峰</b> 闭合等高线,中间高</li>
-                <li><b>鞍部</b> 两山峰之间的低地</li>
-                <li><b>山脊</b> 等高线向<u>低处</u>凸(分水岭)</li>
-                <li><b>山谷</b> 等高线向<u>高处</u>凸(易有河流)</li>
-                <li><b>陡崖</b> 等高线重叠 / 密集</li>
-              </ul>
-            </>
-          ) : (
-            <>
-              <div className="cm-side-head">图中「?」处是哪种地形部位?</div>
-              <ul className="cm-options">
-                {LANDFORMS.map((t) => {
-                  const state = picked == null ? '' : t === feat.type ? ' ok' : t === picked ? ' no' : '';
-                  return <li key={t}><button className={`cg-opt${state}`} disabled={picked != null} onClick={() => answer(t)}>{t}</button></li>;
-                })}
-              </ul>
-              {reveal && (
-                <div className="cm-reveal">
-                  <b>{feat.type}</b>:{feat.how}
-                </div>
-              )}
-            </>
-          )}
-        </div>
+        </div>}
+        {view !== '二维' && <div className="geo-tool-scene"><TerrainView field={field} exaggeration={exaggeration}
+          tint={visibleTint} active={active} practice={mode === 'practice'} grade={grade} contours={guides}
+          transect={mode === 'demo' ? transect : []} samples={mode === 'demo' ? profile?.samples ?? blankProfile : blankProfile}
+          onHover={(id) => { if (!drawing && mode === 'demo') setHover(id); }}
+          onPick={(id) => { if (!drawing && mode === 'demo') setFocus(id); }} /></div>}
       </div>
-    </div>
+    </GeoWorkbenchShell>
   );
 }

@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeAtmosphereMaterial, makeEarthMaterial, makeEarthTextures } from './earthShader';
@@ -19,6 +20,7 @@ export interface GlobeHandle {
 }
 
 export interface GlobeCoreProps {
+  ref?: Ref<GlobeHandle>;
   /** World-space direction toward the sun. */
   sunDirection?: THREE.Vector3;
   axialTiltDeg?: number;
@@ -28,8 +30,8 @@ export interface GlobeCoreProps {
   /** Globe spin in radians per second, positive eastward. */
   autoRotateSpeed?: number;
   onGlobeClick?: (lat: number, lon: number) => void;
-  /** Attach overlays here. The caller owns any Three.js resources it adds. */
-  onSceneReady?: (ctx: GlobeSceneContext) => void;
+  /** Attach overlays here and optionally return their cleanup. */
+  onSceneReady?: (ctx: GlobeSceneContext) => void | (() => void);
   /** Runs before rendering. The elapsed time is in seconds. */
   onFrame?: (ctx: GlobeSceneContext, dt: number) => void;
 }
@@ -95,10 +97,11 @@ type LiveScene = {
   focus: (lat: number, lon: number) => void;
 };
 
-export const GlobeCore = forwardRef<GlobeHandle, GlobeCoreProps>(function GlobeCore({
+export function GlobeCore({
+  ref,
   sunDirection, axialTiltDeg = 0, showGraticule = false, showSpecialLatitudes = false,
   showAtmosphere = true, autoRotateSpeed = 0, onGlobeClick, onSceneReady, onFrame,
-}, ref) {
+}: GlobeCoreProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const liveScene = useRef<LiveScene | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -122,6 +125,7 @@ export const GlobeCore = forwardRef<GlobeHandle, GlobeCoreProps>(function GlobeC
     const host = hostRef.current;
     if (!host) return;
     let dispose: (() => void) | undefined;
+    let disposeOverlays: void | (() => void);
 
     const bootFrame = requestAnimationFrame(() => {
       let renderer: THREE.WebGLRenderer;
@@ -280,6 +284,7 @@ export const GlobeCore = forwardRef<GlobeHandle, GlobeCoreProps>(function GlobeC
 
       dispose = () => {
         cancelAnimationFrame(frame);
+        disposeOverlays?.();
         observer.disconnect();
         controls.removeEventListener('start', cancelFocus);
         controls.dispose();
@@ -302,7 +307,7 @@ export const GlobeCore = forwardRef<GlobeHandle, GlobeCoreProps>(function GlobeC
 
       updateGlobe(0);
       frame = requestAnimationFrame(render);
-      notifyReady(ctx);
+      disposeOverlays = notifyReady(ctx);
     });
 
     return () => {
@@ -318,4 +323,4 @@ export const GlobeCore = forwardRef<GlobeHandle, GlobeCoreProps>(function GlobeC
       {unavailable && <p role="status" style={{ position: 'absolute', inset: 0, textAlign: 'center', color: '#edf7ff' }}>当前设备无法启动 WebGL 地球。</p>}
     </div>
   );
-});
+}

@@ -13,23 +13,63 @@ const VALLEYS: Bump[] = [
   { cu: 0.50, cv: 0.82, amp: 190, su: 0.07, sv: 0.26 }, // 自南向北切入的山谷
 ];
 
-export function heightField(): { values: number[]; min: number; max: number } {
+export const PRESETS = [
+  { id: 'mixed', label: '综合地形', relief: 1, incision: 1, escarpment: 1 },
+  { id: 'valley', label: '深切河谷', relief: 0.91, incision: 1.65, escarpment: 0.65 },
+  { id: 'cliff', label: '陡崖台地', relief: 0.82, incision: 0.85, escarpment: 1.65 },
+] as const;
+
+export type TerrainPreset = (typeof PRESETS)[number];
+export type HeightField = { values: number[]; min: number; max: number };
+export type UV = readonly [u: number, v: number];
+export const WIDTH_METRES = 3200;
+export const LENGTH_METRES = 2240;
+
+export function heightField(preset: TerrainPreset = PRESETS[0]): HeightField {
   const values = new Array(GW * GH);
   let min = Infinity, max = -Infinity;
   for (let y = 0; y < GH; y++) {
     for (let x = 0; x < GW; x++) {
-      const u = x / GW, v = y / GH;
+      const u = x / (GW - 1), v = y / (GH - 1);
       let h = 200; // 基面
-      for (const g of PEAKS) h += g.amp * Math.exp(-(((u - g.cu) ** 2) / (2 * g.su ** 2) + ((v - g.cv) ** 2) / (2 * g.sv ** 2)));
-      for (const g of VALLEYS) h -= g.amp * Math.exp(-(((u - g.cu) ** 2) / (2 * g.su ** 2) + ((v - g.cv) ** 2) / (2 * g.sv ** 2)));
+      for (const g of PEAKS) h += preset.relief * g.amp * Math.exp(-(((u - g.cu) ** 2) / (2 * g.su ** 2) + ((v - g.cv) ** 2) / (2 * g.sv ** 2)));
+      for (const g of VALLEYS) h -= preset.incision * g.amp * Math.exp(-(((u - g.cu) ** 2) / (2 * g.su ** 2) + ((v - g.cv) ** 2) / (2 * g.sv ** 2)));
       // 陡崖:右侧窄带高程陡升,使等高线密集
       const band = Math.exp(-(((v - 0.5) ** 2) / (2 * 0.14 ** 2)));
-      h += 280 * band / (1 + Math.exp(-(u - 0.83) / 0.010));
+      h += 280 * preset.escarpment * band / (1 + Math.exp(-(u - 0.83) / 0.010));
       values[y * GW + x] = h;
       if (h < min) min = h; if (h > max) max = h;
     }
   }
   return { values, min, max };
+}
+
+export function sampleHeight(field: HeightField, [u, v]: UV) {
+  const x = Math.max(0, Math.min(u, 1)) * (GW - 1);
+  const y = Math.max(0, Math.min(v, 1)) * (GH - 1);
+  const x0 = Math.min(Math.floor(x), GW - 2);
+  const y0 = Math.min(Math.floor(y), GH - 2);
+  const i = y0 * GW + x0;
+  const dx = x - x0;
+  const dy = y - y0;
+  const top = field.values[i] + (field.values[i + 1] - field.values[i]) * dx;
+  const bottom = field.values[i + GW] + (field.values[i + GW + 1] - field.values[i + GW]) * dx;
+  return top + (bottom - top) * dy;
+}
+
+export function profileFor(field: HeightField, a: UV, b: UV) {
+  const samples = Array.from({ length: 161 }, (_, i) => {
+    const t = i / 160;
+    const point: UV = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return { point, height: sampleHeight(field, point) };
+  });
+  const heights = samples.map(({ height }) => height);
+  const distance = Math.hypot((b[0] - a[0]) * WIDTH_METRES, (b[1] - a[1]) * LENGTH_METRES);
+  const climbAndDescent = heights.slice(1).reduce((sum, height, index) => sum + Math.abs(height - heights[index]), 0);
+  return {
+    samples, distance, min: Math.min(...heights), max: Math.max(...heights),
+    averageSlope: distance > 0 ? Math.atan(climbAndDescent / distance) * 180 / Math.PI : 0,
+  };
 }
 
 export type Landform = '山峰' | '山脊' | '山谷' | '鞍部' | '陡崖';

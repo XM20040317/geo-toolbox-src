@@ -49,8 +49,8 @@ export function Logo({ size = 32 }: { size?: number }) {
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
-  return <div className="hc-page">{children}</div>;
+export function Shell({ children, workbench }: { children: ReactNode; workbench?: boolean }) {
+  return <div className={workbench ? 'hc-page hc-page--workbench' : 'hc-page'}>{children}</div>;
 }
 
 export function Btn(

@@ -16,7 +16,7 @@ export function ToolHost() {
 
   const subject = getSubject(tool.subject);
   return (
-    <Shell>
+    <Shell workbench={tool.layout === 'workbench'}>
       <StageBar
         crumb={subject?.name}
         title={tool.title}
