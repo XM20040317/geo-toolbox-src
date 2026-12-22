@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <!-- deploy-check: 20260629a -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HyperClass 课堂工具箱 | 给中小学老师的课堂互动软件</title>
+  <meta name="description" content="HyperClass 是给中小学老师的大屏课堂互动工具箱，内置随机点名、小组计分、计时器、地理演练、函数图像等 16 个工具。支持桌面软件、网页和浏览器扩展，离线可用。" />
+  <meta property="og:title" content="HyperClass 课堂工具箱" />
+  <meta property="og:description" content="给中小学老师的大屏课堂互动工具箱：点名、计分、计时、地理演练、函数图像，一盒搞定。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/home.png" />
+  <meta name="theme-color" content="#F4EDD9" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <header class="nav" id="top">
+    <a class="brand" href="#top" aria-label="HyperClass 首页">
+      <img src="assets/logo.svg" width="34" height="34" alt="" />
+      <span class="brand-word">Hyper<span>Class</span></span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#features">特性</a>
+      <a href="#tools">工具</a>
+      <a href="#download">下载</a>
+      <a href="#deploy">部署</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="https://github.com/ExBook/HyperClass" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary" href="#download">下载</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow reveal">v0.1.0 · 桌面 / 网页 / 浏览器扩展</p>
+        <h1 class="reveal" data-d="1">课堂里常用的小工具，<span>一盒搞定。</span></h1>
+        <p class="lede reveal" data-d="2">HyperClass 把随机点名、小组计分、计时器、地理演练、函数图像等工具放进一个大屏友好的课堂软件里。老师讲解、学生上台操作，打开就能用。</p>
+        <div class="hero-actions reveal" data-d="3">
+          <a class="btn btn-primary btn-lg" href="#download">下载 v0.1.0</a>
+          <a class="btn btn-paper btn-lg" href="#tools">查看工具清单</a>
+        </div>
+        <div class="hero-meta reveal" data-d="4" aria-label="产品亮点">
+          <span>16 个工具</span>
+          <span>离线可用</span>
+          <span>大屏交互</span>
+          <span>MIT 开源</span>
+        </div>
+      </div>
+
+      <div class="hero-preview reveal" data-d="3">
+        <div class="preview-shell">
+          <div class="preview-bar">
+            <span></span><span></span><span></span>
+            <strong>HyperClass</strong>
+          </div>
+          <img src="assets/home.png" alt="HyperClass 应用首页，展示通用、地理、数学工具入口" loading="eager" />
+        </div>
+        <div class="preview-note">为教室投屏和触控大屏设计</div>
+      </div>
+    </section>
+
+    <section class="stats reveal" aria-label="项目数据">
+      <div><b>16</b><span>课堂工具</span></div>
+      <div><b>8</b><span>通用工具</span></div>
+      <div><b>7</b><span>地理工具</span></div>
+      <div><b>1</b><span>数学工具</span></div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">为什么适合课堂</p>
+        <h2>少一点折腾，多一点上课的节奏感</h2>
+        <p>每个工具都围绕真实课堂动作设计：投屏清楚、反馈明显、练习态不露答案，能快速从讲解切到学生操作。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <span class="feature-mark">01</span>
+          <h3>投屏清楚</h3>
+          <p>大字号、高对比、稳定布局，后排学生也能看清题目、地图、计分变化和结果反馈。</p>
+        </article>
+        <article class="feature-card reveal" data-d="1">
+          <span class="feature-mark">02</span>
+          <h3>能讲也能练</h3>
+          <p>地理类工具支持演示和练习，学生拖放或选择后可批改，练习时不靠颜色泄露答案。</p>
+        </article>
+        <article class="feature-card reveal" data-d="2">
+          <span class="feature-mark">03</span>
+          <h3>离线运行</h3>
+          <p>桌面版安装后无需联网，适合多媒体讲台、临时借用电脑和网络不稳定的教室。</p>
+        </article>
+        <article class="feature-card reveal" data-d="3">
+          <span class="feature-mark">04</span>
+          <h3>三端同源</h3>
+          <p>同一套工具可作为桌面软件、网页和 MV3 浏览器扩展使用，后续迭代维护成本更低。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="tools" class="section">
+      <div class="section-head reveal">
+        <p class="kicker">工具一览</p>
+        <h2>先覆盖高频课堂场景</h2>
+        <p>目前聚焦通用课堂管理、初中地理演示练习和基础函数图像，后续可以按老师反馈继续补学科工具。</p>
+      </div>
+
+      <div class="gallery">
+        <figure class="shot reveal">
+          <img src="assets/score-board.png" alt="小组计分板与排行榜" loading="lazy" />
+          <figcaption><b>小组计分板</b><span>固定计分卡 + 实时排行榜，适合课堂小组竞赛。</span></figcaption>
+        </figure>
+        <figure class="shot reveal" data-d="1">
+          <img src="assets/earth-motion.png" alt="地球运动演示" loading="lazy" />
+          <figcaption><b>地球运动</b><span>公转、自转、直射点和极昼极夜随季节变化。</span></figcaption>
+        </figure>
+        <figure class="shot reveal" data-d="2">
+          <img src="assets/climate-graph.png" alt="气候直方图判读" loading="lazy" />
+          <figcaption><b>气候判读</b><span>气温曲线 + 降水柱，练习后自动批改。</span></figcaption>
+        </figure>
+      </div>
+
+      <div class="tool-grid">
+        <article class="tool-group reveal">
+          <h3>通用 · 8</h3>
+          <ul>
+            <li><span>随机点名</span><em>不重复抽取</em></li>
+            <li><span>随机分组</span><em>洗牌动画</em></li>
+            <li><span>小组计分板</span><em>最多 64 组</em></li>
+            <li><span>抽题盒</span><em>翻牌抽取</em></li>
+            <li><span>计时器</span><em>正计时 / 倒计时</em></li>
+            <li><span>幸运转盘</span><em>旋转抽取</em></li>
+            <li><span>骰子</span><em>多颗多面</em></li>
+            <li><span>噪音检测仪</span><em>麦克风控场</em></li>
+          </ul>
+        </article>
+        <article class="tool-group reveal" data-d="1">
+          <h3>地理 · 7</h3>
+          <ul>
+            <li><span>中国省级行政区</span><em>拖省定位</em></li>
+            <li><span>经纬网定位</span><em>读图 / 定位</em></li>
+            <li><span>中国气候类型</span><em>气候带练习</em></li>
+            <li><span>气候直方图判读</span><em>以温定带</em></li>
+            <li><span>中国四大地理区域</span><em>分界线</em></li>
+            <li><span>等高线地形图</span><em>地形判读</em></li>
+            <li><span>地球运动演示</span><em>公转 + 自转</em></li>
+          </ul>
+        </article>
+        <article class="tool-group reveal" data-d="2">
+          <h3>数学 · 1</h3>
+          <ul>
+            <li><span>函数图像</span><em>一次 / 二次函数</em></li>
+          </ul>
+          <p>想补充物理、化学、生物或更多数学工具，可以直接把课堂场景发给开发者。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <div class="download-panel reveal">
+        <div>
+          <p class="kicker">下载桌面版</p>
+          <h2>选择你的系统安装</h2>
+          <p>v0.1.0 安装包由 GitHub Actions 自动构建。macOS 包使用 ad-hoc 签名，首次打开仍可能需要右键选择“打开”。</p>
+        </div>
+        <div class="download-grid">
+          <a class="download-card primary" href="https://github.com/ExBook/HyperClass/releases/download/v0.1.0/HyperClass_0.1.0_aarch64.dmg" target="_blank" rel="noopener">
+            <b>macOS Apple 芯片</b>
+            <span>M1 / M2 / M3 / M4 · DMG</span>
+          </a>
+          <a class="download-card" href="https://github.com/ExBook/HyperClass/releases/download/v0.1.0/HyperClass_0.1.0_x64.dmg" target="_blank" rel="noopener">
+            <b>macOS Intel</b>
+            <span>x64 · DMG</span>
+          </a>
+          <a class="download-card" href="https://github.com/ExBook/HyperClass/releases/download/v0.1.0/HyperClass_0.1.0_x64-setup.exe" target="_blank" rel="noopener">
+            <b>Windows</b>
+            <span>x64 setup.exe</span>
+          </a>
+          <a class="download-card" href="https://github.com/ExBook/HyperClass/releases/download/v0.1.0/HyperClass_0.1.0_amd64.AppImage" target="_blank" rel="noopener">
+            <b>Linux</b>
+            <span>amd64 AppImage</span>
+          </a>
+          <a class="download-card" href="https://github.com/ExBook/HyperClass/releases/download/v0.1.0/HyperClass_0.1.0_browser-extension.zip" target="_blank" rel="noopener">
+            <b>浏览器扩展</b>
+            <span>Chrome / Edge · 解压后加载</span>
+          </a>
+        </div>
+        <div class="download-foot">
+          <a href="https://github.com/ExBook/HyperClass/releases/tag/v0.1.0" target="_blank" rel="noopener">查看所有 v0.1.0 安装包</a>
+          <span>安装包暂未公证或商店签名，适合早期试用。</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="deploy" class="section split">
+      <div class="section-head reveal">
+        <p class="kicker">网页和扩展</p>
+        <h2>也可以免安装使用</h2>
+        <p>如果学校电脑不能安装软件，可以把 Web 版部署成静态站；浏览器扩展则适合固定在工具栏快速打开。</p>
+      </div>
+      <div class="deploy-grid">
+        <article class="deploy-card reveal">
+          <h3>网页</h3>
+          <p>项目主应用执行 `npm run build` 后部署 `dist/`。产品主页部署时直接上传 `website/`。</p>
+        </article>
+        <article class="deploy-card reveal" data-d="1">
+          <h3>浏览器扩展</h3>
+          <p>执行 `npm run build:ext` 生成 `dist-ext/`，在 Chromium 浏览器中加载已解压扩展。</p>
+        </article>
+        <article class="deploy-card reveal" data-d="2">
+          <h3>源码</h3>
+          <p>代码已开源，欢迎按课堂需求继续添加工具、截图和部署说明。</p>
+          <a href="https://github.com/ExBook/HyperClass" target="_blank" rel="noopener">打开 GitHub</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="feedback" class="section">
+      <div class="feedback reveal">
+        <div>
+          <p class="kicker">反馈与共建</p>
+          <h2>没有你想要的工具？</h2>
+          <p>把年级、学科、课堂环节和你希望学生怎么操作写下来，发给开发者。</p>
+        </div>
+        <div class="feedback-actions">
+          <button class="btn btn-paper" id="copyMail" type="button">复制邮箱</button>
+          <a class="btn btn-primary" href="mailto:hyperclass@163.com?subject=HyperClass%20工具建议&body=我想要的工具：%0A%0A使用场景%20%2F%20年级学科：%0A%0A">联系开发者</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="foot-brand">
+      <img src="assets/logo.svg" width="30" height="30" alt="" />
+      <div>
+        <div class="brand-word">Hyper<span>Class</span></div>
+        <p>课堂工具箱 · 给中小学老师</p>
+      </div>
+    </div>
+    <nav class="foot-links" aria-label="页脚链接">
+      <a href="#download">下载</a>
+      <a href="https://github.com/ExBook/HyperClass" target="_blank" rel="noopener">GitHub</a>
+      <a href="mailto:hyperclass@163.com">hyperclass@163.com</a>
+    </nav>
+    <p class="foot-meta">MIT License · © <span id="year"></span> HyperClass</p>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
