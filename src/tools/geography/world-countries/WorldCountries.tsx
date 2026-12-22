@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
-import type { FeatureCollection } from 'geojson';
+import type { FeatureCollection, Geometry } from 'geojson';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
 
@@ -12,6 +13,8 @@ type Mode = 'present' | 'practice';
 
 interface CountryData { n: string; c: string; a2?: string; en?: string; }
 type CountryMap = Record<string, CountryData>;
+type CountriesTopology = Topology<{ countries: GeometryCollection }>;
+type ChinaBoundaries = FeatureCollection<Geometry, { kind?: string } | null>;
 
 interface CountryPath {
   idx: number;
@@ -19,6 +22,11 @@ interface CountryPath {
   d: string;
   n: string; c: string; a2: string; en: string;
   mapped: boolean;
+}
+
+function pickTarget(mapped: CountryPath[]): string | null {
+  if (!mapped.length) return null;
+  return mapped[Math.floor(Math.random() * mapped.length)].id;
 }
 
 export function WorldCountries() {
@@ -45,15 +53,15 @@ export function WorldCountries() {
       fetch(base + 'content/geography/world-countries/world-topo.json').then((r) => r.json()),
       fetch(base + 'content/geography/world-countries/country-data.json').then((r) => r.json()),
       fetch(base + 'content/geography/world-countries/china-standard.json').then((r) => r.json()),
-    ]).then(([topo, cd, cn]: [any, CountryMap, any]) => {
+    ]).then(([topo, cd, cn]: [CountriesTopology, CountryMap, ChinaBoundaries]) => {
       if (!on) return;
       try {
-        const feats = (feature(topo, topo.objects.countries) as unknown as FeatureCollection).features;
+        const feats = feature(topo, topo.objects.countries).features;
         const projection = geoNaturalEarth1().fitSize([W, H], { type: 'Sphere' });
         const path = geoPath(projection);
         const list: CountryPath[] = [];
         for (const f of feats) {
-          const id = String((f as { id?: unknown }).id ?? '');
+          const id = String(f.id ?? '');
           // 中国(156)与台湾(158)改用中国标准国界绘制,避免国界不符
           if (id === '156' || id === '158') continue;
           const d = path(f) ?? '';
@@ -69,8 +77,8 @@ export function WorldCountries() {
 
         // 中国标准国界(含台湾及南海诸岛)
         if (cn?.features) {
-          const landF = cn.features.find((f: any) => f.properties?.kind === 'land');
-          const sectF = cn.features.find((f: any) => f.properties?.kind === 'sect');
+          const landF = cn.features.find((f) => f.properties?.kind === 'land');
+          const sectF = cn.features.find((f) => f.properties?.kind === 'sect');
           setChina({
             land: landF ? (path(landF) ?? '') : '',
             sect: sectF ? (path(sectF) ?? '') : '',
@@ -104,17 +112,12 @@ export function WorldCountries() {
     setMode(m); setSelId(null); setTarget(null); setClickedId(null); setResult(null);
   }
 
-  function pickTarget(): string | null {
-    if (!mapped.length) return null;
-    return mapped[Math.floor(Math.random() * mapped.length)].id;
-  }
-
   function startPractice() {
-    setTarget(pickTarget()); setClickedId(null); setResult(null); setScore({ right: 0, total: 0 });
+    setTarget(pickTarget(mapped)); setClickedId(null); setResult(null); setScore({ right: 0, total: 0 });
   }
 
   function next() {
-    setTarget(pickTarget()); setClickedId(null); setResult(null);
+    setTarget(pickTarget(mapped)); setClickedId(null); setResult(null);
   }
 
   function onCountryClick(id: string) {

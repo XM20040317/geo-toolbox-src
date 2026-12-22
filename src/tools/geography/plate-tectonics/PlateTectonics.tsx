@@ -73,7 +73,12 @@ export function PlateTectonics() {
   }, [playing, beep]);
 
   // 切换场景时重置
-  useEffect(() => { setPlaying(false); setProgress(0); }, [sceneId]);
+  function selectScenario(id: ScenarioId) {
+    if (id === sceneId) return;
+    setSceneId(id);
+    setPlaying(false);
+    setProgress(0);
+  }
 
   function play() {
     if (progress >= 1) setProgress(0);
@@ -159,7 +164,7 @@ export function PlateTectonics() {
           {/* 场景选择 */}
           <div className="tool-bar pt-scenes">
             {SCENARIOS.map((s) => (
-              <button key={s.id} className={`pt-scene${sceneId === s.id ? ' on' : ''}`} onClick={() => setSceneId(s.id)}>
+              <button key={s.id} className={`pt-scene${sceneId === s.id ? ' on' : ''}`} onClick={() => selectScenario(s.id)}>
                 {s.short}
               </button>
             ))}

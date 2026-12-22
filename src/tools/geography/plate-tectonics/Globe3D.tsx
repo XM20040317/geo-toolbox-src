@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
@@ -31,8 +31,7 @@ export function Globe3D(
 ) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const ctxRef = useRef<Ctx | null>(null);
-  const onPickRef = useRef(onPick);
-  onPickRef.current = onPick;
+  const notifyPick = useEffectEvent((id: string, lon: number, lat: number) => onPick?.(id, lon, lat));
   const [topo, setTopo] = useState<unknown>(null);
   const [ready, setReady] = useState(false);
 
@@ -141,7 +140,8 @@ export function Globe3D(
       const lat = 90 - (Math.acos(THREE.MathUtils.clamp(local.y, -1, 1)) * 180) / Math.PI;
       let phi = Math.atan2(local.z, -local.x);
       if (phi < 0) phi += Math.PI * 2;
-      onPickRef.current?.(plateAt((phi * 180) / Math.PI - 180, lat), (phi * 180) / Math.PI - 180, lat);
+      const lon = (phi * 180) / Math.PI - 180;
+      notifyPick(plateAt(lon, lat), lon, lat);
     };
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
@@ -182,7 +182,6 @@ export function Globe3D(
     };
     (window as unknown as { __globe?: unknown }).__globe = { scene, globe, camera, labelGroup };
     return () => { ctxRef.current?.dispose(); ctxRef.current = null; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ---------- 自动旋转 ----------

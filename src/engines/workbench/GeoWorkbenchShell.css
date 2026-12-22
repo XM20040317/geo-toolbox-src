@@ -1,0 +1,155 @@
+.geo-workbench {
+  --geo-background: #e4edf1;
+  --geo-glass: rgb(250 253 255 / 92%);
+  --geo-ink: #132f45;
+  --geo-edge: #7797aa;
+  --geo-active: #135b76;
+  --geo-active-ink: #fff;
+  --geo-shadow: rgb(17 50 70 / 18%);
+  --geo-inset: clamp(0.625rem, 2vw, 1.5rem);
+  position: relative;
+  isolation: isolate;
+  min-height: max(80vh, calc(100vh - 76px));
+  min-height: max(80dvh, calc(100dvh - 76px));
+  overflow: clip;
+  background: var(--geo-background);
+  color: var(--geo-ink);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] .geo-workbench:not([data-variant="daylight"]),
+.geo-workbench[data-variant="space"] {
+  --geo-background: #050b18;
+  --geo-glass: rgb(13 26 45 / 92%);
+  --geo-ink: #edf7ff;
+  --geo-edge: #597b98;
+  --geo-active: #9bdef1;
+  --geo-active-ink: #092334;
+  --geo-shadow: rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+.geo-workbench__canvas,
+.geo-workbench__hud {
+  position: absolute;
+  inset: 0;
+}
+
+.geo-workbench__canvas > * {
+  width: 100%;
+  height: 100%;
+}
+
+.geo-workbench__hud {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: var(--geo-inset);
+  pointer-events: none;
+  /* Keep the lower-right corner clear for map attribution. */
+  padding-bottom: calc(var(--geo-inset) + 1.25rem);
+}
+
+.geo-workbench__top,
+.geo-workbench__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.geo-workbench__bottom {
+  grid-row: 3;
+  align-items: flex-end;
+}
+
+.geo-workbench__panel {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.625rem;
+  border: 1px solid var(--geo-edge);
+  border-radius: 0.75rem;
+  background: var(--geo-glass);
+  box-shadow: 0 4px 16px var(--geo-shadow);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.geo-workbench__side {
+  grid-row: 2;
+  justify-self: end;
+  align-self: start;
+  width: min(22rem, 42%);
+  max-height: 100%;
+  overflow: auto;
+}
+
+.geo-workbench__bottom-bar {
+  flex: 1 1 16rem;
+  max-height: 24dvh;
+  overflow: auto;
+}
+
+.geo-workbench__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.3125rem;
+}
+
+.geo-workbench__panel button,
+.geo-workbench__panel select {
+  min-height: 3rem;
+  min-width: 3rem;
+  font-size: 1rem;
+}
+
+.geo-workbench__controls button {
+  padding-inline: 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.geo-workbench__controls button:hover:not(:disabled) {
+  border-color: var(--geo-edge);
+}
+
+.geo-workbench__controls button[aria-pressed="true"] {
+  background: var(--geo-active);
+  color: var(--geo-active-ink);
+}
+
+.geo-workbench__controls button:disabled {
+  cursor: default;
+}
+
+.geo-workbench__controls button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+
+.geo-workbench__panel :focus-visible {
+  outline: 2px solid var(--geo-active);
+  outline-offset: 2px;
+}
+
+@media (max-width: 42rem) {
+  .geo-workbench__hud,
+  .geo-workbench__top,
+  .geo-workbench__bottom {
+    gap: 0.375rem;
+  }
+
+  .geo-workbench__side {
+    width: min(18rem, 72%);
+  }
+
+  .geo-workbench__controls button {
+    padding-inline: 0.625rem;
+  }
+}

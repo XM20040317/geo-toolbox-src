@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoNaturalEarth1, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
-import type { FeatureCollection } from 'geojson';
+import type { FeatureCollection, Geometry } from 'geojson';
+import type { GeometryCollection, Topology } from 'topojson-specification';
 import { Icon } from '../../../app/ui';
 
 const W = 1000, H = 500;
@@ -41,6 +42,13 @@ const MAJOR_CITIES: { n: string; ll: [number, number] }[] = [
 ];
 
 interface TzZone { id: string; name: string; utc: number; d: string; }
+type TimezoneFeatures = FeatureCollection<Geometry, {
+  utc_format?: string | number;
+  zone?: string | number;
+  tz_name1st?: string;
+  name?: string;
+} | null>;
+type CountriesTopology = Topology<{ countries: GeometryCollection }>;
 
 export function WorldTimezones() {
   const [zones, setZones] = useState<TzZone[]>([]);
@@ -58,20 +66,20 @@ export function WorldTimezones() {
     Promise.all([
       fetch(base + 'content/geography/world-countries/timezones.geojson').then((r) => r.json()),
       fetch(base + 'content/geography/world-countries/world-topo.json').then((r) => r.json()),
-    ]).then(([tzGeo, topo]: [any, any]) => {
+    ]).then(([tzGeo, topo]: [TimezoneFeatures, CountriesTopology]) => {
       if (!on) return;
       try {
         const projection = geoNaturalEarth1().fitSize([W, H], { type: 'Sphere' });
         const path = geoPath(projection);
         const tz: TzZone[] = [];
-        for (const f of (tzGeo as any).features) {
+        for (const f of tzGeo.features) {
           const d = path(f) ?? '';
           if (!d) continue;
           const p = f.properties || {};
           const raw = p.utc_format ?? p.zone ?? 0;
           tz.push({ id: String(f.id ?? tz.length), name: p.tz_name1st ?? p.name ?? '未知时区', utc: offsetHours(raw), d });
         }
-        const feats = (feature(topo, topo.objects.countries) as unknown as FeatureCollection).features;
+        const feats = feature(topo, topo.objects.countries).features;
         const ctry = feats.map((f) => path(f) ?? '').filter(Boolean);
         setZones(tz); setCountries(ctry);
       } catch { /* ignore */ }
