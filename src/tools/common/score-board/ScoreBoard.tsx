@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.score-board';
 const MAX_GROUPS = 64;
@@ -17,7 +18,7 @@ export function ScoreBoard() {
   const [groups, setGroups] = useState<Group[]>(init.groups?.length ? init.groups : makeGroups(4));
   const [sound, setSound] = useState(init.sound ?? true);
   const [history, setHistory] = useState<Group[][]>([]);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio } = useClassroomEffects();
 
   // 排行榜 FLIP:行换位时从旧位置平滑滑到新位置
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
@@ -46,8 +47,7 @@ export function ScoreBoard() {
   function beep(freq: number, dur = 0.08) {
     if (!sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
       g.gain.setValueAtTime(0.06, ctx.currentTime);

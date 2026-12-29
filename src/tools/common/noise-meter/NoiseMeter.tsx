@@ -30,6 +30,7 @@ export function NoiseMeter() {
   const [hist, setHist] = useState<number[]>([]);
 
   const stream = useRef<MediaStream | null>(null);
+  const request = useRef<symbol | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   const raf = useRef<number | undefined>(undefined);
@@ -56,9 +57,16 @@ export function NoiseMeter() {
   }
 
   async function start() {
+    if (request.current || stream.current) return;
+    const attempt = Symbol();
+    request.current = attempt;
     setError(null);
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (request.current !== attempt) {
+        s.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = s;
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx(); ctxRef.current = ctx;
@@ -68,11 +76,16 @@ export function NoiseMeter() {
       setRunning(true);
       loop();
     } catch (e) {
+      if (request.current !== attempt) return;
+      teardown();
       setError(e instanceof DOMException && e.name === 'NotAllowedError' ? '麦克风权限被拒绝,请在浏览器允许后重试' : '无法访问麦克风');
+    } finally {
+      if (request.current === attempt) request.current = null;
     }
   }
 
   function teardown() {
+    request.current = null;
     if (raf.current) cancelAnimationFrame(raf.current);
     stream.current?.getTracks().forEach((t) => t.stop());
     ctxRef.current?.close().catch(() => {});

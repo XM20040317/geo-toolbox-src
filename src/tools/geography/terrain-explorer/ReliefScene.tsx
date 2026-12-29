@@ -229,6 +229,8 @@ export function ReliefScene({ settings, ends, samples, onPick }: {
       cancel();
       if (!origin || origin.pointerId !== event.pointerId || Math.hypot(event.clientX - origin.clientX, event.clientY - origin.clientY) > 6) return;
       const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width || !bounds.height || event.clientX < bounds.left || event.clientX >= bounds.right
+        || event.clientY < bounds.top || event.clientY >= bounds.bottom) return;
       pointer.set(2 * (event.clientX - bounds.left) / bounds.width - 1, 1 - 2 * (event.clientY - bounds.top) / bounds.height);
       ray.setFromCamera(pointer, camera);
       const uv = ray.intersectObject(model.surface, false)[0]?.uv;

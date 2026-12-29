@@ -91,7 +91,13 @@ export function TerrainExplorer() {
     });
   }
 
-  return <GeoWorkbenchShell mode={mode} onModeChange={setMode} basemapMode={basemap}
+  return <GeoWorkbenchShell mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setEnds([]);
+      setQuestion(0);
+      quiz.restart();
+    }} basemapMode={basemap}
     basemapOptions={basemaps} onBasemapModeChange={changeBasemap}
     sidePanel={mode === 'practice' ? <QuizCard question={questions[question]} quiz={quiz} onNext={() => {
       setQuestion((question + 1) % questions.length);
@@ -132,7 +138,7 @@ export function TerrainExplorer() {
     </div> : undefined}>
     {offline ? <ReliefScene settings={{ field, interval: landform.interval, exaggeration, tint, contour,
       water: landform.name.includes('河谷') || landform.name.includes('峡谷') }}
-      ends={ends} samples={profile?.samples ?? emptySamples} onPick={mode === 'demo' ? selectPoint : undefined} /> :
+      ends={mode === 'demo' ? ends : []} samples={mode === 'demo' ? profile?.samples ?? emptySamples : emptySamples} onPick={mode === 'demo' ? selectPoint : undefined} /> :
       <Suspense fallback={<div className="geo-tool-online-loading" role="status">正在启动在线地图…</div>}>
         <OnlineMap basemapMode={basemap} exaggeration={mapExaggeration}
           initialView={{ ...landmarks[0], pitch }} onMapReady={(instance) => {

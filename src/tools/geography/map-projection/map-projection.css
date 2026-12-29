@@ -7,6 +7,8 @@
 .projection-outline { fill: none; stroke: #62868c; stroke-width: 1; }
 .projection-tissot { fill: #763c89; fill-opacity: 0.22; stroke: #763c89; stroke-width: 0.9; }
 .projection-country { fill: #ee9654; fill-opacity: 0.63; stroke: #a63d17; stroke-width: 1.45; }
+.projection-view .projection-maritime { fill: none; }
+.projection-borders.projection-maritime { stroke-width: 1; }
 .projection-anchor { fill: #fff3d8; stroke: #a63d17; stroke-width: 1.5; }
 .projection-view [data-country-drag] { cursor: grab; touch-action: none; }
 .projection-view [data-dragging="true"], .projection-view [data-dragging="true"] [data-country-drag] { cursor: grabbing; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.dice';
 const SIDES = [6, 8, 10, 12, 20];
@@ -24,7 +25,7 @@ export function Dice() {
   const [vals, setVals] = useState<number[]>(() => Array(DEFAULTS.count).fill(1));
   const [rolling, setRolling] = useState(false);
   const spin = useRef<number | undefined>(undefined);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   useEffect(() => () => window.clearInterval(spin.current), []);
   // 显示的骰子按当前数量裁剪/补齐,无需用 effect 同步状态
@@ -33,8 +34,7 @@ export function Dice() {
   function beep(freq: number, dur = 0.04) {
     if (!p.sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'square'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
       g.gain.setValueAtTime(0.05, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
@@ -55,7 +55,7 @@ export function Dice() {
       if (elapsed >= total) {
         window.clearInterval(spin.current);
         setVals(finals); setRolling(false);
-        beep(680, 0.1); window.setTimeout(() => beep(900, 0.12), 90);
+        beep(680, 0.1); later(() => beep(900, 0.12), 90);
       }
     }, step);
   }

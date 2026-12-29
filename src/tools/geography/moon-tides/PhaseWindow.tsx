@@ -7,11 +7,11 @@ export function PhaseWindow({ day }: { day: number }) {
   const waxing = fraction < 0.5;
   const nearNew = fraction < 0.02 || fraction > 0.98;
   const nearFull = Math.abs(fraction - 0.5) < 0.02;
-  const caption = nearNew ? '新月 · 与太阳同升同落' : nearFull ? '满月 · 整夜可见' : waxing ? '亮面朝右（西）· 渐盈' : '亮面朝左（东）· 渐亏';
+  const caption = nearNew ? '新月 · 与太阳同升同落' : nearFull ? '满月 · 整夜可见' : waxing ? '右侧亮 · 渐盈' : '左侧亮 · 渐亏';
   const path = moonDiscPath(day, r);
   return (
     <figure className="moon-phase-window">
-      <figcaption>地球观测月相窗 · {preset.name}</figcaption>
+      <figcaption>北半球月相示意 · {preset.name}</figcaption>
       <svg viewBox="0 0 220 200" role="img" aria-label={`从地球看到的${preset.name}月相`}>
         <defs>
           <radialGradient id="moon-halo" cx="50%" cy="50%" r="50%">

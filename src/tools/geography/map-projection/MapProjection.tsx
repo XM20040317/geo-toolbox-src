@@ -3,7 +3,7 @@ import { geoDistance } from 'd3-geo';
 import { GeoWorkbenchShell } from '../../../engines/workbench/GeoWorkbenchShell';
 import { ControlButton, ControlRange } from '../shared/WorkbenchControls';
 import { WorkbenchQuiz } from '../shared/WorkbenchQuiz';
-import { countries, height, makeMap, moveCountry, projections, questions, width, type Location, type ProjectionId } from './projectionData';
+import { chinaMaritime, countries, height, makeMap, moveCountry, projections, questions, width, type Location, type ProjectionId } from './projectionData';
 import './map-projection.css';
 
 const clampLatitude = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
@@ -23,7 +23,10 @@ export function MapProjection() {
   const country = countries[countryIndex];
   const details = projections[id];
   const latitudeLimit = id === 'mercator' ? 85 : 90;
-  const silhouette = target === country.origin ? country.geometry : moveCountry(country.geometry, country.origin, target);
+  const silhouette = useMemo(() => map.draw(target === country.origin ? country.geometry
+    : moveCountry(country.geometry, country.origin, target)), [country, map, target]);
+  const maritime = useMemo(() => country.id === '156' && map.draw(target === country.origin ? chinaMaritime
+    : moveCountry(chinaMaritime, country.origin, target)), [country, map, target]);
   const anchor = map.projection(target);
   const magnification = Math.abs(target[1]) === 90 ? '∞' : (1 / Math.cos(target[1] * Math.PI / 180) ** 2).toFixed(2) + '×';
   const lat = coordinate(target[1], 'N', 'S');
@@ -34,6 +37,14 @@ export function MapProjection() {
     setCountryIndex(index);
     setTarget(countries[index].origin);
     setCenter(countries[index].origin);
+  }
+
+  function changeMode(next: typeof mode) {
+    if (next === mode) return;
+    drag.current = null;
+    setDragging(false);
+    resetPosition(0);
+    setMode(next);
   }
 
   function svgPoint(event: PointerEvent<SVGSVGElement>) {
@@ -57,10 +68,19 @@ export function MapProjection() {
     const point = svgPoint(event);
     if (!point) return;
     const [[left, top], [right, bottom]] = map.bounds;
-    const location = map.projection.invert?.([
+    let projected: Location = [
       Math.max(left + 0.01, Math.min(right - 0.01, point.x - active.x)),
       Math.max(top + 0.01, Math.min(bottom - 0.01, point.y - active.y)),
-    ]);
+    ];
+    if (id === 'globe' || id === 'polar') {
+      const [cx, cy] = map.projection.translate();
+      const dx = projected[0] - cx;
+      const dy = projected[1] - cy;
+      const radius = (bottom - top) / 2 - 0.01;
+      const scale = Math.min(1, radius / Math.max(radius, Math.hypot(dx, dy)));
+      projected = [cx + dx * scale, cy + dy * scale];
+    }
+    const location = map.projection.invert?.(projected);
     if (location?.every(Number.isFinite) && Math.abs(location[0]) <= 180 && Math.abs(location[1]) <= 90) {
       setTarget([location[0], clampLatitude(location[1], latitudeLimit)]);
     }
@@ -73,7 +93,7 @@ export function MapProjection() {
   }
 
   return (
-    <GeoWorkbenchShell mode={mode} onModeChange={setMode}
+    <GeoWorkbenchShell mode={mode} onModeChange={changeMode}
       toolbar={<div className="geo-tool-controls" role="group" aria-label="地图投影">
         <select aria-label="选择投影" value={id} onChange={(event) => {
           const next = event.target.value as ProjectionId;
@@ -125,11 +145,14 @@ export function MapProjection() {
             <path className="projection-land" d={map.land} />
             <path className="projection-grid" d={map.grid} />
             <path className="projection-borders" d={map.borders} />
+            <path className="projection-borders" d={map.chinaBorder} />
+            <path className="projection-borders projection-maritime" d={map.chinaMarkers} />
             <path className="projection-equator" d={map.equator} />
             <path className="projection-outline" d={map.outline} />
             {showTissot && <path className="projection-tissot" d={map.indicatrices} />}
             <g data-country-drag="">
-              <path className="projection-country" d={map.draw(silhouette)} />
+              <path className="projection-country" d={silhouette} />
+              {maritime && <path className="projection-country projection-maritime" d={maritime} />}
               {showAnchor && <circle className="projection-anchor" cx={anchor[0]} cy={anchor[1]} r="5" />}
             </g>
           </svg>

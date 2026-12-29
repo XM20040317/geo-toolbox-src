@@ -3,9 +3,7 @@ import {
   geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoRotation, type GeoPermissibleObjects,
 } from 'd3-geo';
 import type { MultiPolygon, Polygon } from 'geojson';
-import { feature } from 'topojson-client';
-import { chinaLand, offlineWorld } from '../../../engines/maplibre/offlineGeometry';
-import { worldTopology } from '../../../engines/worldTopology';
+import { chinaLand, chinaStandard, offlineWorld } from '../../../engines/maplibre/offlineGeometry';
 import type { Question } from '../shared/useQuiz';
 
 export type Location = [longitude: number, latitude: number];
@@ -33,9 +31,15 @@ function clockwise(coordinates: Polygon['coordinates']) {
     : coordinates;
 }
 
+function forD3(geometry: MultiPolygon): MultiPolygon {
+  return { type: 'MultiPolygon', coordinates: geometry.coordinates.map(clockwise) };
+}
+
+const chinaOutline = forD3(chinaLand.geometry);
+export const chinaMaritime = forD3(chinaStandard.features.find(({ properties }) => properties.kind === 'sect')!.geometry);
+
 export const countries = comparatorCountries.map(([id, name, area]) => {
-  const source = (id === '156' ? chinaLand : offlineWorld.countries.features.find((item) => item.id === id))!;
-  const geometry: MultiPolygon = { type: 'MultiPolygon', coordinates: source.geometry.coordinates.map(clockwise) };
+  const geometry = id === '156' ? chinaOutline : forD3(offlineWorld.countries.features.find((item) => item.id === id)!.geometry);
   return { id, name, area, geometry, origin: geoCentroid(geometry) };
 });
 
@@ -50,7 +54,8 @@ export function moveCountry(geometry: MultiPolygon, origin: Location, target: Lo
   };
 }
 
-const land = feature(worldTopology, worldTopology.objects.land);
+const worldLand = offlineWorld.countries.features.map(({ geometry }) => forD3(geometry));
+const underlay = offlineWorld.underlay.features.map(({ geometry }) => forD3(geometry as MultiPolygon));
 const grid = geoGraticule().step([30, 15])();
 const equator = { type: 'LineString', coordinates: Array.from({ length: 73 }, (_, i) => [-180 + i * 5, 0]) } as const;
 const indicatrices = [-75, -60, -30, 0, 30, 60, 75].flatMap((lat) =>
@@ -75,8 +80,10 @@ export function makeMap(id: ProjectionId, center: Location) {
   const path = geoPath(projection).digits(2);
   const draw = (shape: GeoPermissibleObjects) => path(shape) ?? '';
   return {
-    projection, draw, bounds: path.bounds(sphere), outline: draw(sphere), land: draw(land),
-    borders: draw(offlineWorld.boundaries), grid: draw(grid),
+    projection, draw, bounds: path.bounds(sphere), outline: draw(sphere),
+    land: [...underlay, ...worldLand, chinaOutline].map(draw).join(''),
+    borders: draw(offlineWorld.boundaries), chinaBorder: draw(chinaOutline),
+    chinaMarkers: draw(chinaMaritime), grid: draw(grid),
     equator: draw({ ...equator, coordinates: [...equator.coordinates] }),
     indicatrices: indicatrices.map(draw).join(''),
   };

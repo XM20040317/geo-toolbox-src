@@ -21,7 +21,14 @@ export function SolarSystem() {
   const planet = planets.find(({ id }) => id === focus);
 
   return (
-    <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={setMode}
+    <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setPlaying(false);
+      setFocus(null);
+      setShowLife(false);
+      setZoneVisible(true);
+    }}
       toolbar={<div className="geo-tool-controls">
         <ControlButton pressed={playing} onClick={() => setPlaying(!playing)}>
           <span className="orrery-play"><Icon name={playing ? 'player-pause' : 'player-play'} size={16} />{playing ? '暂停' : '播放'}</span>

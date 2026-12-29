@@ -66,7 +66,7 @@ function quizTime(utc: number, city: City): Question {
   const apart = local.offset - base.offset;
   function choice(shift: number) {
     const clock = local.clock + shift * 60_000;
-    const minutes = mod(Math.round(clock / 60_000), 1440);
+    const minutes = mod(Math.floor(clock / 60_000), 1440);
     return dateRelation(dayStart(clock) - dayStart(base.clock)) + ' ' + utcClock(minutes / 60);
   }
   const answer = choice(0);
@@ -195,7 +195,15 @@ export function WorldTimezones() {
 
   return (
     <GeoWorkbenchShell themeVariant="space" mode={mode}
-      onModeChange={(next) => { if (next !== mode) { setMode(next); if (next === 'practice') startRound(); } }}
+      onModeChange={(next) => {
+        if (next === mode) return;
+        setMode(next);
+        setBend(null);
+        setDirection(null);
+        voyage.current = { fraction: 0, crossed: false };
+        quiz.restart();
+        if (next === 'practice') startRound();
+      }}
       toolbar={<div className="geo-tool-controls">
         <ControlButton onClick={() => globe.current?.focusLatLon(0, 0)}>本初子午线</ControlButton>
         <ControlButton onClick={() => globe.current?.focusLatLon(12, -171)}>国际日期变更线</ControlButton>

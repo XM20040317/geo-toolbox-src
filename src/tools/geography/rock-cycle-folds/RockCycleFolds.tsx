@@ -54,7 +54,13 @@ export function RockCycleFolds() {
   </>;
 
   return (
-    <GeoWorkbenchShell mode={mode} onModeChange={setMode} sidePanel={sidePanel}
+    <GeoWorkbenchShell mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setPath(null);
+      setRock(0);
+      setProgress(0);
+    }} sidePanel={sidePanel}
       toolbar={<div className="geo-tool-controls" role="group" aria-label="地质主题">
         <ControlButton pressed={tab === 'cycle'} onClick={() => setTab('cycle')}>三大类岩石循环</ControlButton>
         <ControlButton pressed={tab === 'structures'} onClick={() => setTab('structures')}>褶皱与断层 3D 剖面</ControlButton>

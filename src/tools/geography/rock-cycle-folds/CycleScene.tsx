@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import * as THREE from 'three';
 import { useOrbitScene } from '../../../engines/three/useOrbitScene';
 import { disposeSceneGraphics, sceneLabel, surfaceLine } from '../../../engines/three/sceneGraphics';
-import { paths, rocks } from './rockData';
+import { overviewPathCount, paths, rocks } from './rockData';
 
 const view = { label: '三大类岩石的立体循环模型', position: [1, 10, 13], target: [0, 0.1, 0], alpha: true } as const;
 const positions = [
@@ -42,7 +42,7 @@ function rockSample(index: number) {
 export function CycleScene({ activeRock, activePath }: { activeRock: number; activePath: number | null }) {
   const model = useRef<{
     samples: THREE.Mesh[];
-    flows: { curve: THREE.CatmullRomCurve3; line: ReturnType<typeof surfaceLine>; particles: THREE.Mesh[] }[];
+    flows: { curve: THREE.CatmullRomCurve3; line: ReturnType<typeof surfaceLine>; arrow: THREE.Mesh; particles: THREE.Mesh[] }[];
     halo: THREE.Mesh;
   } | null>(null);
 
@@ -100,7 +100,7 @@ export function CycleScene({ activeRock, activePath }: { activeRock: number; act
       const particleMaterial = new THREE.MeshBasicMaterial({ color });
       const particles = Array.from({ length: 6 }, () => new THREE.Mesh(particleGeometry, particleMaterial));
       root.add(line, arrow, ...particles);
-      return { curve, line, particles };
+      return { curve, line, arrow, particles };
     });
     model.current = { samples, flows, halo };
     return () => { model.current = null; disposeSceneGraphics(root); };
@@ -111,11 +111,13 @@ export function CycleScene({ activeRock, activePath }: { activeRock: number; act
     const selected = positions[activeRock];
     current.halo.position.set(selected.x, -0.64, selected.z);
     current.samples[0].scale.setScalar(1 + 0.05 * Math.sin(time * 2.5));
-    current.flows.forEach(({ curve, line, particles }, index) => {
+    current.flows.forEach(({ curve, line, arrow, particles }, index) => {
       const emphasized = activePath === null || index === activePath;
+      const visible = index < overviewPathCount || index === activePath;
+      line.visible = arrow.visible = visible;
       line.material.opacity = emphasized ? 0.95 : 0.25;
       particles.forEach((particle, i) => {
-        particle.visible = emphasized;
+        particle.visible = visible && emphasized;
         curve.getPointAt((time * 0.49 + i / particles.length) % 1, particle.position);
         particle.scale.setScalar(0.7 + 0.45 * (1 + Math.sin(time * 6 + i)));
       });

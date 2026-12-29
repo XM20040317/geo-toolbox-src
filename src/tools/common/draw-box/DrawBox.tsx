@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.draw-box';
 type Prefs = { text: string; noRepeat: boolean; sound: boolean };
@@ -12,7 +13,7 @@ export function DrawBox() {
   const [drawn, setDrawn] = useState<string[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [n, setN] = useState(0);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   const items = p.text.split('\n').map((s) => s.trim()).filter(Boolean);
   const pool = p.noRepeat ? items.filter((i) => !drawn.includes(i)) : items;
@@ -20,8 +21,7 @@ export function DrawBox() {
   function beep(freq: number, dur = 0.08) {
     if (!p.sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
       g.gain.setValueAtTime(0.06, ctx.currentTime);
@@ -37,7 +37,7 @@ export function DrawBox() {
     setDrawn((d) => [...d, x]);
     setN((k) => k + 1);
     beep(440, 0.05);
-    window.setTimeout(() => beep(880, 0.13), 130);
+    later(() => beep(880, 0.13), 130);
   }
   function reset() { setDrawn([]); setCurrent(null); }
   function onText(v: string) { set({ text: v }); setDrawn([]); setCurrent(null); }

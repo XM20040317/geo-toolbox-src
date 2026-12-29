@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getTool } from '../tools/registry';
 import type { ToolManifest } from '../core/types';
@@ -66,6 +66,16 @@ const STAGE_OPTIONS: { value: StageFilter; label: string }[] = [
   { value: 'senior', label: '高中' },
 ];
 
+function subscribeTheme(update: () => void) {
+  const observer = new MutationObserver(update);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
+function currentTheme() {
+  return document.documentElement.dataset.theme;
+}
+
 function matchesStage(tool: ToolManifest, stage: StageFilter) {
   if (stage === 'all') return true;
   return tool.stage.includes(stage);
@@ -85,9 +95,7 @@ export function Home() {
   const query = params.get('q') ?? '';
   const stageParam = params.get('stage');
   const stage = stageParam === 'junior' || stageParam === 'senior' ? stageParam : 'all';
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
-  );
+  const theme = useSyncExternalStore(subscribeTheme, currentTheme);
 
   const normalizedQuery = query.trim().toLowerCase();
   const chapters = CHAPTER_TOOLS.map((chapter) => ({
@@ -100,7 +108,6 @@ export function Home() {
 
   function toggleTheme() {
     const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
     save('hc.theme', next);
     applyTheme(next);
   }

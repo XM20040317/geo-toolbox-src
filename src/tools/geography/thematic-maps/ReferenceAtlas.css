@@ -16,6 +16,10 @@
 
 .atlas-reference__viewport:active { cursor: grabbing; }
 
+@media (max-width: 48rem) {
+  .atlas-reference__viewport { padding: 0.5rem 0.5rem 4rem; }
+}
+
 @media (min-width: 67rem) {
   .geo-workbench:not([data-canvas-only]) .atlas-reference__viewport {
     right: calc(22rem + var(--geo-inset));

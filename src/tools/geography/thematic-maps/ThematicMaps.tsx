@@ -189,9 +189,10 @@ export function ThematicMaps() {
 
   return <MapWorkbench mode={mode} onModeChange={(value) => {
     if (value === mode) return;
-    setMode(value); setDetail(null); setActiveColor(''); setExtrude(false); setReference(null); quiz.reset();
+    setMode(value); setDetail(null); setActiveColor(''); setExtrude(false); setReference(null); quiz.restart();
     if (value === 'practice') {
       if (current.kind !== 'choropleth') changeLayer('relief');
+      setIndex(0);
       map?.flyTo({ center: [104.5, 35.5], zoom: 3.3, pitch: 0 });
     }
   }} onMapReady={(ready) => {

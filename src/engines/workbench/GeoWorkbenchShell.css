@@ -158,15 +158,54 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 42rem) {
-  .geo-workbench__hud,
+@media (max-width: 48rem) {
+  .geo-workbench {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: visible;
+  }
+
+  .geo-workbench:fullscreen {
+    overflow: auto;
+  }
+
+  .geo-workbench__hud {
+    display: contents;
+  }
+
+  .geo-workbench__canvas {
+    position: relative;
+    order: 1;
+    flex: 0 0 clamp(19rem, 55dvh, 32rem);
+  }
+
+  .geo-workbench[data-canvas-only="true"] .geo-workbench__canvas {
+    flex-grow: 1;
+  }
+
   .geo-workbench__top,
-  .geo-workbench__bottom {
+  .geo-workbench__bottom,
+  .geo-workbench__side {
+    margin-inline: var(--geo-inset);
     gap: 0.375rem;
   }
 
+  .geo-workbench__top { margin-top: var(--geo-inset); }
+  .geo-workbench__bottom { order: 2; }
+
+  .geo-workbench__bottom-bar {
+    max-height: none;
+    overflow: visible;
+  }
+
   .geo-workbench__side {
-    width: min(18rem, 72%);
+    order: 3;
+    width: auto;
+    align-self: stretch;
+    max-height: none;
+    margin-bottom: var(--geo-inset);
+    overflow: visible;
   }
 
   .geo-workbench__controls button {

@@ -90,7 +90,7 @@ export function newHydraulics(experiment: Experiment) {
   function step(settings: Experiment) {
     configure(settings);
     const severity = settings.rain / 100;
-    const rain = mix(0.00055, 0.0048, Math.pow(severity, 1.55));
+    const rain = 0.0048 * Math.pow(severity, 1.55);
     const loose = settings.soil / 100;
     steps++;
     rainfall += rain * count;

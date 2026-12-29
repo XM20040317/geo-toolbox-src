@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export interface Question {
   prompt: string;
@@ -10,12 +10,24 @@ export interface Question {
 export function useQuiz() {
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
+  const answered = useRef(false);
 
   function answer(value: string, expected: string) {
-    if (picked !== null) return;
+    if (answered.current) return;
+    answered.current = true;
     setPicked(value);
     setScore(({ right, total }) => ({ right: right + Number(value === expected), total: total + 1 }));
   }
 
-  return { picked, score, answer, reset: () => setPicked(null) };
+  function reset() {
+    answered.current = false;
+    setPicked(null);
+  }
+
+  function restart() {
+    reset();
+    setScore({ right: 0, total: 0 });
+  }
+
+  return { picked, score, answer, reset, restart };
 }

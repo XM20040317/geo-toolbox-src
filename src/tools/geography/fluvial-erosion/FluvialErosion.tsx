@@ -17,7 +17,7 @@ const rainLabels = ['小雨', '中雨', '大雨', '暴雨'];
 const soilLabels = ['紧实岩石', '较紧实土', '较疏松土', '疏松黄土'];
 const factors: { key: keyof Factors; label: string; min: number; max: number; text: (n: number) => string }[] = [
   { key: 'cover', label: '植被覆盖率', min: 0, max: 90, text: (n) => `${n}%` },
-  { key: 'rain', label: '降雨强度', min: 0, max: 100, text: (n) => `${rainLabels[Math.min(3, Math.floor(n / 25))]} ${n}/100` },
+  { key: 'rain', label: '降雨强度', min: 0, max: 100, text: (n) => n === 0 ? '无雨' : `${rainLabels[Math.min(3, Math.floor(n / 25))]} ${n}/100` },
   { key: 'slope', label: '地面坡度', min: 8, max: 45, text: (n) => `${n}°` },
   { key: 'soil', label: '土质疏松度', min: 0, max: 100, text: (n) => `${soilLabels[Math.min(3, Math.floor(n / 25))]} ${n}/100` },
 ];
@@ -74,7 +74,14 @@ export function FluvialErosion() {
     setHistory((samples) => value.time <= samples[samples.length - 1].time ? samples : [...samples.slice(-79), value]);
   }
 
-  return <GeoWorkbenchShell themeVariant="daylight" mode={mode} onModeChange={setMode}
+  return <GeoWorkbenchShell themeVariant="daylight" mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setRunning(false);
+      setEvolving(false);
+      setQuestion(0);
+      quiz.restart();
+    }}
     toolbar={mode === 'demo' && <div className="geo-tool-controls" role="group" aria-label="实验项目">
       <ControlButton pressed={!erosion} onClick={() => setTab('landforms')}>河流地貌演化</ControlButton>
       <ControlButton pressed={erosion} onClick={() => setTab('erosion')}>黄土高原水土流失</ControlButton>

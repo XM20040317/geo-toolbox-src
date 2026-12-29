@@ -55,7 +55,7 @@ export function ContourMap() {
     if (x < 0 || x > W || y < 0 || y > H) return;
     const point: UV = [x / W, y / H];
     setTransect((previous) => previous.length === 1 && Math.hypot(point[0] - previous[0][0], point[1] - previous[0][1]) > 0.002
-      ? [previous[0], point] : [point]);
+      ? [previous[0], point] : previous.length === 1 ? previous : [point]);
   }
 
   function toggleDrawing() {
@@ -68,8 +68,11 @@ export function ContourMap() {
     setMode(next);
     if (next === 'practice') {
       setDrawing(false);
+      setTransect([]);
+      setHover(null);
       if (view === '三维') setView('分屏');
-      quiz.reset();
+      setQuestionIndex(0);
+      quiz.restart();
     }
   }
 

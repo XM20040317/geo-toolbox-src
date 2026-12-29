@@ -111,7 +111,13 @@ export function LatLonGrid() {
   const band = Math.abs(point.lat) < 30 ? '低纬' : Math.abs(point.lat) < 60 ? '中纬' : '高纬';
 
   return (
-    <GeoWorkbenchShell mode={mode} onModeChange={setMode} toolbar={<div className="geo-tool-controls">
+    <GeoWorkbenchShell mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setGuess(null);
+      setScore({ right: 0, total: 0 });
+      if (next === 'practice') setTarget(nextTarget(target));
+    }} toolbar={<div className="geo-tool-controls">
       {views.map((option) => <ControlButton key={option} pressed={view === option} onClick={() => setView(option)}>{option}</ControlButton>)}
       <ControlButton pressed={layers.grid} onClick={() => toggle('grid')}>经纬网</ControlButton>
       <ControlButton pressed={layers.latitudes} onClick={() => toggle('latitudes')}>赤道／回归线／极圈</ControlButton>

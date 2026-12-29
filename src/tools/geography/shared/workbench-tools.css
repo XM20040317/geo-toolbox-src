@@ -149,6 +149,7 @@
   border-radius: 0.75rem;
 }
 .geo-climate-chart svg { display: block; width: 100%; height: auto; max-height: 46dvh; }
+.geo-climate-analysis:has(.geo-tool-quiz) .geo-climate-chart svg { max-height: 36dvh; }
 .geo-climate-chart svg text { fill: currentColor; font-size: 12px; font-variant-numeric: tabular-nums; }
 .geo-climate-grid { stroke: currentColor; stroke-opacity: 0.23; }
 .geo-climate-temp { background: #ff9f80; fill: #ff9f80; }
@@ -170,12 +171,13 @@
   pointer-events: none;
 }
 @media (max-width: 48rem) {
-  .hc-page--workbench .geo-workbench__canvas:has(> .geo-climate-workspace) { height: auto; }
+  .hc-page--workbench .geo-workbench__canvas:has(> .geo-climate-workspace) { flex: 0 0 auto; height: auto; }
   .geo-climate-workspace[data-split="true"] {
     height: auto;
     padding: 0 0.5rem;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(19rem, 50dvh);
   }
-  .geo-climate-chart svg { max-height: none; }
+  .geo-climate-chart svg,
+  .geo-climate-analysis:has(.geo-tool-quiz) .geo-climate-chart svg { max-height: none; }
 }

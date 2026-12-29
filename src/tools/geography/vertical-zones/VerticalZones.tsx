@@ -77,7 +77,7 @@ export function VerticalZones() {
         <div className="geo-tool-key zone-biomes">{visibleBiomes.map((biome) => <span key={biome}>
           <i className="geo-tool-swatch" style={{ background: biomes[biome].color }} />{biomes[biome].name}
         </span>)}</div>
-        <p className="geo-map-note">{site.note} 带谱与海拔为教学模型估算。</p>
+        <p className="geo-map-note">{settings === site.settings && site.note + ' '}带谱与海拔为教学模型估算。</p>
       </>}
       bottomBar={mode === 'demo' && <div className="geo-tool-controls">
         <ControlRange label="纬度" min={-70} max={70} step={0.1} value={latitude} text={latitudeLabel(latitude)}

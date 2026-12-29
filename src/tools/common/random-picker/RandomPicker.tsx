@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.random-picker';
 const ROLL = [50, 50, 55, 60, 70, 85, 105, 130, 160, 195, 240, 300];
@@ -25,7 +26,7 @@ export function RandomPicker() {
   const [roll, setRoll] = useState<string | null>(null);
   const rolling = roll !== null;
   const timer = useRef<number | undefined>(undefined);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -44,8 +45,7 @@ export function RandomPicker() {
   function beep(freq: number, dur = 0.05) {
     if (!p.sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = freq;
       o.connect(g); g.connect(ctx.destination);
@@ -90,7 +90,7 @@ export function RandomPicker() {
           setResult(finals);
           if (p.noRepeat) setPicked((prev) => [...prev, ...finals]);
           beep(880, 0.12);
-          window.setTimeout(() => beep(1175, 0.18), 90);
+          later(() => beep(1175, 0.18), 90);
           speakOut(finals);
         }, 300);
         return;

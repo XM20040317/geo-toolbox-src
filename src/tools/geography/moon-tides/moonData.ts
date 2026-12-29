@@ -21,11 +21,11 @@ export const PHASE_PRESETS: PhasePreset[] = [
   },
   {
     id: 'waxing-crescent', name: '峨眉月', day: 3.69, lunar: '农历初三', rise: '约 09:00', set: '约 21:00',
-    note: '傍晚出现在西方天空，北半球看亮面朝右（西）。',
+    note: '傍晚出现在西方天空，北半球的典型示意为右侧亮。',
   },
   {
     id: 'first-quarter', name: '上弦月', day: 7.38, lunar: '农历初七', rise: '约 12:00', set: '约 00:00',
-    note: '上半夜可见，亮面朝西，北半球看为右半圆。',
+    note: '上半夜可见，亮面朝向太阳，北半球的典型示意为右半圆。',
   },
   {
     id: 'waxing-gibbous', name: '盈凸月', day: 11.07, lunar: '农历十一', rise: '约 15:00', set: '约 03:00',
@@ -37,15 +37,15 @@ export const PHASE_PRESETS: PhasePreset[] = [
   },
   {
     id: 'waning-gibbous', name: '亏凸月', day: 18.46, lunar: '农历十八', rise: '约 21:00', set: '约 09:00',
-    note: '亮面朝东，北半球看亮面在左侧，后半夜明亮。',
+    note: '后半夜可见，北半球的典型示意为左侧亮。',
   },
   {
     id: 'last-quarter', name: '下弦月', day: 22.15, lunar: '农历廿三', rise: '约 00:00', set: '约 12:00',
-    note: '下半夜可见，亮面朝东，北半球看为左半圆。',
+    note: '下半夜可见，亮面朝向太阳，北半球的典型示意为左半圆。',
   },
   {
     id: 'waning-crescent', name: '残月', day: 25.84, lunar: '农历廿六', rise: '约 03:00', set: '约 15:00',
-    note: '黎明前出现在东方天空，亮面朝左（东）。',
+    note: '黎明前出现在东方天空，北半球的典型示意为左侧亮。',
   },
 ];
 
@@ -83,7 +83,7 @@ export function phaseSideLabel(day: number) {
   const illumination = (1 - Math.cos(fraction * Math.PI * 2)) / 2;
   if (illumination < 0.02) return '暗面朝向地球';
   if (illumination > 0.98) return '亮面正对地球';
-  return fraction < 0.5 ? '右侧（西）' : '左侧（东）';
+  return fraction < 0.5 ? '右侧（北半球示意）' : '左侧（北半球示意）';
 }
 
 export function lunarDateLabel(day: number) {
@@ -168,7 +168,7 @@ export const ECLIPSE_INFO: Record<EclipseId, EclipseInfo> = {
     id: 'solar-annular', name: '日环食', family: 'solar',
     moonPhase: '朔（农历初一）',
     alignment: '太阳 — 月球 — 地球',
-    umbra: '月球本影锥长度不足，未到达地面；伪本影（半影中心）到达地面。',
+    umbra: '月球本影锥在到达地面前终止。本影锥顶点之后的伪本影到达地面。',
     phenomenon: '太阳中央被遮住，边缘留下一圈明亮的“金环”。',
     description: '月球位于远地点附近时视直径小于太阳，即使三者成一直线也无法完全遮住太阳。',
   },
@@ -212,9 +212,9 @@ export const MOON_QUIZ: Question[] = [
   },
   {
     prompt: '北半球观察，上弦月的亮面朝向哪一侧？',
-    options: ['右侧（西）', '左侧（东）', '全亮', '全暗'],
-    answer: '右侧（西）',
-    explanation: '上弦月出现在上半夜西南天空，亮面朝西，北半球看来是右半圆。',
+    options: ['右侧', '左侧', '全亮', '全暗'],
+    answer: '右侧',
+    explanation: '上弦月上半夜可见，亮面朝向太阳。示意图以北半球典型观测方向为准。',
   },
   {
     prompt: '满月大致出现在农历哪一天？',

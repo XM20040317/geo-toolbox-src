@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.spinner';
 const PALETTE = ['#FF6B6B', '#15A98B', '#378ADD', '#E1A100', '#6AB04C', '#7F77DD', '#D6336C', '#BA7517'];
@@ -25,8 +26,9 @@ export function Spinner() {
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<number | null>(null);
   const raf = useRef<number | undefined>(undefined);
+  const removal = useRef<number | undefined>(undefined);
   const lastSec = useRef(-1);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); }, []);
 
@@ -37,21 +39,20 @@ export function Spinner() {
   function beep(freq: number, dur = 0.03, type: OscillatorType = 'triangle', vol = 0.05) {
     if (!p.sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
       g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
       o.start(); o.stop(ctx.currentTime + dur);
     } catch { /* audio unavailable */ }
   }
-  const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => window.setTimeout(() => beep(f, 0.18, 'triangle', 0.07), i * 110));
+  const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => later(() => beep(f, 0.18, 'triangle', 0.07), i * 110));
 
   // 指针(正上方)下当前落在哪个扇区
   const sectorAt = (r: number) => (n ? Math.floor((((-r) % 360) + 360) % 360 / seg) % n : 0);
 
   function spin() {
-    if (spinning || n < 2) return;
+    if (spinning || removal.current !== undefined || n < 2) return;
     setWinner(null); setSpinning(true);
     const w = Math.floor(Math.random() * n);
     const start = rot;
@@ -73,7 +74,12 @@ export function Spinner() {
       if (t < 1) { raf.current = requestAnimationFrame(frame); }
       else {
         setSpinning(false); setWinner(w); fanfare();
-        if (p.remove) window.setTimeout(() => removeItem(w), 1200);
+        if (p.remove) {
+          removal.current = later(() => {
+            removal.current = undefined;
+            removeItem(w);
+          }, 1200);
+        }
       }
     };
     raf.current = requestAnimationFrame(frame);
@@ -86,6 +92,7 @@ export function Spinner() {
   function reset() { if (raf.current) cancelAnimationFrame(raf.current); setSpinning(false); setWinner(null); setRot(0); }
 
   const result = winner != null ? items[winner] : null;
+  const settling = spinning || (p.remove && result != null);
 
   return (
     <div className="wheel">
@@ -121,21 +128,21 @@ export function Spinner() {
         </div>
 
         <div className="wheel-actions">
-          <Btn variant="coral" onClick={spin} disabled={spinning || n < 2}><Icon name="chart-pie" /> {spinning ? '转动中…' : '开始'}</Btn>
-          <Btn onClick={reset} disabled={spinning}><Icon name="refresh" /> 复位</Btn>
+          <Btn variant="coral" onClick={spin} disabled={settling || n < 2}><Icon name="chart-pie" /> {spinning ? '转动中…' : '开始'}</Btn>
+          <Btn onClick={reset} disabled={settling}><Icon name="refresh" /> 复位</Btn>
         </div>
         {n < 2 && <p className="wheel-hint">至少输入 2 个选项 →</p>}
       </div>
 
       <div className="wheel-side">
         <div className="wheel-side-head">选项 <span>{n}</span></div>
-        <textarea className="wheel-input" value={p.text} disabled={spinning}
+        <textarea className="wheel-input" value={p.text} disabled={settling}
           onChange={(e) => set({ text: e.target.value })} placeholder={'每行一个选项'} />
         <div className="wheel-toggles">
           <button className={`tg${p.sound ? ' on' : ''}`} onClick={() => set({ sound: !p.sound })}>
             <Icon name={p.sound ? 'volume' : 'volume-off'} size={16} /> 音效
           </button>
-          <button className={`tg${p.remove ? ' on' : ''}`} onClick={() => set({ remove: !p.remove })}>
+          <button className={`tg${p.remove ? ' on' : ''}`} disabled={settling} onClick={() => set({ remove: !p.remove })}>
             <Icon name="rotate-2" size={16} /> 抽中后移除
           </button>
         </div>

@@ -59,7 +59,13 @@ export function SolarAltitude() {
     return () => window.clearInterval(timer);
   }, [playing, mode]);
 
-  return <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={(value) => { setMode(value); setPlaying(false); }}
+  return <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={(next) => {
+    if (next === mode) return;
+    setMode(next);
+    setPlaying(false);
+    setQuestion(0);
+    quiz.restart();
+  }}
     toolbar={mode === 'demo' ? <div className="geo-tool-controls">
       <ControlRange label="地方太阳时" value={time} text={solarTime(time)} min={0} max={24} step={0.1} onChange={setTime} />
       <ControlButton onClick={() => setPlaying(!playing)}>{playing ? '暂停' : '播放'}</ControlButton>

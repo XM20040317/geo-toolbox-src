@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.timer';
 const PRESETS = [60, 180, 300, 600];
@@ -24,15 +25,14 @@ export function Timer() {
   const [status, setStatus] = useState<Status>('idle');
 
   const deadline = useRef(0), startAnchor = useRef(0), lastSec = useRef(-1);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   useEffect(() => { save(KEY, { mode, durationSec, sound }); }, [mode, durationSec, sound]);
 
   function beep(freq: number, dur = 0.12) {
     if (!sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = freq;
       o.connect(g); g.connect(ctx.destination);
@@ -41,7 +41,7 @@ export function Timer() {
       o.start(); o.stop(ctx.currentTime + dur);
     } catch { /* audio unavailable */ }
   }
-  function alarm() { [880, 1175, 880, 1175].forEach((f, i) => setTimeout(() => beep(f, 0.2), i * 240)); }
+  function alarm() { [880, 1175, 880, 1175].forEach((f, i) => later(() => beep(f, 0.2), i * 240)); }
 
   useEffect(() => {
     if (status !== 'running') return;

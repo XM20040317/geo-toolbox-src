@@ -60,7 +60,13 @@ export function AtmosphereOcean() {
     globe.current?.focusLatLon(lat, index === currents.length - 1 && coldSeason ? 67 : lon);
   }
 
-  return <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={setMode}
+  return <GeoWorkbenchShell themeVariant="space" mode={mode} onModeChange={(next) => {
+      if (next === mode) return;
+      setMode(next);
+      setLaunch(null);
+      setQuestion(0);
+      quiz.restart();
+    }}
     toolbar={mode === 'demo' && <div className="geo-tool-controls" role="group" aria-label="环流主题">
       {tabs.map(([value, label]) => <ControlButton key={value} pressed={tab === value} onClick={() => {
         setTab(value);

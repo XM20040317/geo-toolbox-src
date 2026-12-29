@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Btn, Icon } from '../../../app/ui';
 import { load, save } from '../../../core/storage';
+import { useClassroomEffects } from '../useClassroomEffects';
 
 const KEY = 'hc.random-group';
 const COLORS = ['#FF6B6B', '#15A98B', '#378ADD', '#E1A100', '#6AB04C', '#7F77DD', '#D6336C', '#BA7517'];
@@ -21,7 +22,7 @@ export function RandomGroup() {
   const set = (patch: Partial<Prefs>) => setP((prev) => { const next = { ...prev, ...patch }; save(KEY, next); return next; });
   const [groups, setGroups] = useState<string[][]>([]);
   const [busy, setBusy] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
+  const { getAudio, later } = useClassroomEffects();
 
   const roster = p.source === 'numbers'
     ? Array.from({ length: Math.max(0, Math.min(300, p.count)) }, (_, i) => String(i + 1))
@@ -30,8 +31,7 @@ export function RandomGroup() {
   function beep(freq: number, dur = 0.07) {
     if (!p.sound) return;
     try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = audio.current ?? (audio.current = new Ctx());
+      const ctx = getAudio();
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
       g.gain.setValueAtTime(0.06, ctx.currentTime);
@@ -51,8 +51,8 @@ export function RandomGroup() {
     // 洗牌过程感:先清空再短暂延迟出结果
     setBusy(true);
     setGroups([]);
-    [600, 720, 860].forEach((f, i) => window.setTimeout(() => beep(f, 0.05), i * 80));
-    window.setTimeout(() => { setGroups(out); beep(1040, 0.14); setBusy(false); }, 320);
+    [600, 720, 860].forEach((f, i) => later(() => beep(f, 0.05), i * 80));
+    later(() => { setGroups(out); beep(1040, 0.14); setBusy(false); }, 320);
   }
 
   return (

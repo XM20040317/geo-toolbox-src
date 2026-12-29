@@ -15,7 +15,14 @@ export const paths = [
   { from: 2, to: 3, process: '风化侵蚀 → 搬运沉积 → 固结成岩', color: '#78d1ce' },
   { from: 3, to: 4, process: '变质作用', color: '#bda2ec' },
   { from: 4, to: 0, process: '重熔再生', color: '#f09b9d' },
+  { from: 1, to: 4, process: '变质作用', color: '#bda2ec' },
+  { from: 2, to: 4, process: '变质作用', color: '#bda2ec' },
+  { from: 4, to: 3, process: '风化侵蚀 → 搬运沉积 → 固结成岩', color: '#78d1ce' },
+  { from: 1, to: 0, process: '重熔再生', color: '#f09b9d' },
+  { from: 2, to: 0, process: '重熔再生', color: '#f09b9d' },
+  { from: 3, to: 0, process: '重熔再生', color: '#f09b9d' },
 ] as const;
+export const overviewPathCount = 6;
 
 export const structures = {
   anticline: {
@@ -30,7 +37,7 @@ export const structures = {
   },
   fault: {
     title: '断层', bend: '岩层断裂并发生相对位移', age: '对比同一岩层的错断', early: '地垒抬升 · 地堑下陷', late: '断崖削低 · 谷地展宽',
-    note: '相对上升的断块形成地垒，如华山、庐山、泰山。相对下沉的断块形成地堑，如渭河平原、汾河谷地。',
+    note: '两条断层之间相对上升的断块称为地垒，如华山、庐山、泰山。两条断层之间相对下沉的断块称为地堑，如渭河平原、汾河谷地。',
     use: '工程宜避让活动断层及破碎带。地下水沿导水裂隙上升并与地表相交时，可出现泉水。',
   },
 } as const;
