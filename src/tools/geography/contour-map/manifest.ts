@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'geography',
   stage: ['junior', 'senior'],
   tags: ['等高线', '地形图', '山峰', '山脊', '山谷', '鞍部', '陡崖'],
-  description: '联动二维等高线和三维地形，绘制地形剖面并练习识别五种地形部位。',
+  description: '对照等高线与三维地形绘制剖面，练习辨认山脊、山谷和鞍部。',
   icon: 'map-2',
   accent: '#BA7517',
   offlineReady: true,

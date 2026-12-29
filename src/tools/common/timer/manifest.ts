@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'common',
   stage: ['primary', 'junior', 'senior'],
   tags: ['计时', '倒计时', '正计时', '课堂管理'],
-  description: '倒计时 / 正计时,大屏圆环 + 响铃',
+  description: '支持倒计时和正计时，大屏圆环显示，结束响铃提醒。',
   icon: 'clock',
   accent: '#15A98B',
   offlineReady: true,

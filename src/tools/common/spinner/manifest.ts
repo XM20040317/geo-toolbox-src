@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'common',
   stage: ['primary', 'junior', 'senior'],
   tags: ['转盘', '随机', '抽取', '点名', '抽奖'],
-  description: '旋转抽取,减速滴答 + 悬念揭晓',
+  description: '旋转转盘随机抽取名单条目，可自定义选项。',
   icon: 'chart-pie',
   accent: '#E1A100',
   offlineReady: true,

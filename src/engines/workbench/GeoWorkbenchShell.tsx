@@ -120,7 +120,7 @@ export function GeoWorkbenchShell({
               </button>
             )}
             <button type="button" aria-pressed={canvasOnly}
-              title={canvasOnly ? '展开教学面板与工具栏' : '隐藏面板，仅保留纯净画布'}
+              title={canvasOnly ? '展开教学面板' : '隐藏教学面板'}
               onClick={() => setCanvasOnly((value) => !value)}>
               {canvasOnly ? '展开面板' : '纯画布'}
             </button>

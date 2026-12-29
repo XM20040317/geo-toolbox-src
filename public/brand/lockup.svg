@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" font-family="'Poppins','Helvetica Neue',Arial,sans-serif">
-  <rect x="6" y="12" width="11" height="40" rx="5.5" fill="#2C3E50"/>
-  <rect x="33" y="12" width="11" height="40" rx="5.5" fill="#2C3E50"/>
-  <rect x="7" y="27" width="36" height="11" rx="5.5" fill="#FF6B6B" transform="rotate(-20 25 32)"/>
-  <text x="66" y="42" font-size="30" font-weight="600" letter-spacing="-1" fill="#2C3E50">Hyper<tspan fill="#FF6B6B">Class</tspan></text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 72" width="340" height="72" role="img" aria-label="XMMM 地理工具箱">
+  <g transform="translate(4 8) scale(0.875)">
+    <circle cx="32" cy="32" r="24" fill="#F5F6F2" stroke="#0F6D7A" stroke-width="3"/>
+    <ellipse cx="32" cy="32" rx="10.5" ry="24" fill="none" stroke="#0F6D7A" stroke-width="1.5" opacity="0.72"/>
+    <path d="M11.5 20.5C21.5 24.5 42.5 24.5 52.5 20.5M11.5 43.5C21.5 39.5 42.5 39.5 52.5 43.5" fill="none" stroke="#0F6D7A" stroke-width="1.5" opacity="0.72"/>
+    <path d="M51 13L35.7 35.7L13 51L28.3 28.3Z" fill="none" stroke="#F5F6F2" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M51 13L35.7 35.7L28.3 28.3Z" fill="#C44D34"/>
+    <path d="M13 51L35.7 35.7L28.3 28.3Z" fill="#16222E"/>
+    <circle cx="32" cy="32" r="3" fill="#F5F6F2" stroke="#0F6D7A" stroke-width="1.5"/>
+  </g>
+  <text x="72" y="36" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="24" font-weight="700" fill="#16222E">XMMM 地理工具箱</text>
+  <text x="73" y="56" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="12.5" letter-spacing="0.6" fill="#4F5D6B">XMMM Geo</text>
 </svg>

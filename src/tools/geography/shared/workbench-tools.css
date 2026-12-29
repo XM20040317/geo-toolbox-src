@@ -1,14 +1,14 @@
 .geo-tool-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .geo-tool-button, .geo-tool-controls select {
   border: 1px solid var(--geo-edge);
-  border-radius: 0.45rem;
+  border-radius: 0.25rem;
   padding: 0.35rem 0.65rem;
   background: var(--geo-glass);
   color: inherit;
   font-family: inherit;
   cursor: pointer;
 }
-.geo-tool-button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--geo-active); }
+.geo-tool-button:hover:not(:disabled) { border-color: var(--geo-active); }
 .geo-tool-button[aria-pressed="true"] { background: var(--geo-active); color: var(--geo-active-ink); }
 .geo-tool-button:disabled { cursor: default; }
 .geo-tool-button:disabled:not([data-grade]) { opacity: 0.65; }
@@ -62,11 +62,15 @@
 .geo-tool-telemetry dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 48rem) {
-  .hc-page--workbench > .geo-workbench { display: flex; flex-direction: column; gap: 0.45rem; padding-bottom: 0.65rem; }
+  .hc-page--workbench > .geo-workbench:not([data-canvas-only="true"]) { display: flex; flex-direction: column; gap: 0.45rem; padding-bottom: 0.65rem; }
+  .hc-page--workbench > .geo-workbench:fullscreen { overflow-y: auto; }
+  .hc-page--workbench .geo-workbench:not([data-canvas-only="true"]) .geo-workbench__canvas { flex-shrink: 0; }
   .hc-page--workbench .geo-workbench__hud { display: contents; }
   .hc-page--workbench .geo-workbench__top { order: -1; padding: 0.5rem 0.5rem 0; }
   .hc-page--workbench .geo-workbench__canvas { position: relative; height: clamp(18rem, 55dvh, 32rem); }
   .hc-page--workbench .geo-workbench__canvas:has(> [data-split="true"]) { height: max(72dvh, 36rem); }
+  .hc-page--workbench .geo-workbench[data-canvas-only="true"] .geo-workbench__canvas { position: absolute; height: auto; }
+  .hc-page--workbench .geo-workbench[data-canvas-only="true"] .geo-workbench__hud { display: grid; }
   .hc-page--workbench .geo-workbench__side { order: 2; align-self: stretch; width: auto; max-height: none; margin-inline: 0.5rem; }
   .hc-page--workbench .geo-workbench__bottom { order: 1; padding-inline: 0.5rem; }
   .hc-page--workbench .geo-workbench__bottom-bar { max-height: none; }

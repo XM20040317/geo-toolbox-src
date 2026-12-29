@@ -12,10 +12,10 @@ cpSync('dist', 'dist-ext', { recursive: true });
 
 const manifest = {
   manifest_version: 3,
-  name: 'xmmmClass',
-  version: '0.1.0',
-  description: '打开即用的中小学课堂工具箱:随机点名、计时器、地图填图、函数演示等。',
-  action: { default_title: 'xmmmClass' },
+  name: 'XMMM 地理工具箱',
+  version: '2.0.0',
+  description: '用三维地球、地形模型和地图讲解地理，练习定位和读图。',
+  action: { default_title: 'XMMM 地理工具箱' },
   background: { service_worker: 'background.js' },
   icons: {
     16: 'icons/icon-16.png',

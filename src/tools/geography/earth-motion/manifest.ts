@@ -2,11 +2,11 @@ import type { ToolManifest } from '../../../core/types';
 
 export const manifest: ToolManifest = {
   id: 'geography.earth-motion',
-  title: '地球运动演示',
+  title: '地球自转与公转',
   subject: 'geography',
   stage: ['junior', 'senior'],
   tags: ['地球运动', '公转', '自转', '昼夜', '四季', '太阳直射点', '二分二至'],
-  description: '三维演示公转、自转和太阳直射，可调黄赤交角并练习判断四季、极昼极夜和昼长。',
+  description: '调节日期和黄赤交角，观察太阳直射点与昼夜变化，练习判断季节。',
   icon: 'world',
   accent: '#378ADD',
   offlineReady: true,

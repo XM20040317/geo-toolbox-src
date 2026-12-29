@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'geography',
   stage: ['junior'],
   tags: ['比例尺', '方向', '图例', '地图', '定向法', '换算'],
-  description: '在实时地图上比较比例尺、测量大圆距离和方位角，并练习识别图例。',
+  description: '改变地图比例尺，测量两点距离和方位角，练习识别图例。',
   icon: 'compass',
   accent: '#1D9E75',
   offlineReady: true,

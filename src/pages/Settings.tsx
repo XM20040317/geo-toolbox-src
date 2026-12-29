@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Shell, StageBar } from '../app/ui';
 import { load, save } from '../core/storage';
 import { applyTheme } from '../core/theme';
 
 const THEMES = [
   { id: 'light', name: '日光' },
-  { id: 'dark', name: '月夜' },
+  { id: 'dark', name: '夜间' },
   { id: 'system', name: '跟随系统' },
 ] as const;
 
 export function Settings() {
-  const navigate = useNavigate();
   const [theme, setTheme] = useState<string>(() => load('hc.theme', 'system'));
 
   function choose(next: string) {
@@ -22,7 +20,7 @@ export function Settings() {
 
   return (
     <Shell>
-      <StageBar crumb="工具箱" title="设置" onBack={() => navigate('/')} />
+      <StageBar title="设置" />
       <div className="settings">
         <section className="settings-group">
           <h2>主题</h2>
@@ -31,6 +29,7 @@ export function Settings() {
               <button
                 key={t.id}
                 className={`settings-opt${theme === t.id ? ' on' : ''}`}
+                aria-pressed={theme === t.id}
                 onClick={() => choose(t.id)}
               >{t.name}</button>
             ))}
@@ -38,7 +37,7 @@ export function Settings() {
         </section>
         <section className="settings-group">
           <h2>关于</h2>
-          <p className="settings-about">xmmmClass · v0.2</p>
+          <p className="settings-about">XMMM 地理工具箱（XMMM Geo）</p>
         </section>
       </div>
     </Shell>

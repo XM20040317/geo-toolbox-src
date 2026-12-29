@@ -63,9 +63,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'HyperClass ${{ github.ref_name }}'
+          releaseName: 'XMMM 地理工具箱 ${{ github.ref_name }}'
           releaseBody: |
-            HyperClass · 课堂工具箱 桌面版安装包(由 GitHub Actions 自动构建)。
+            XMMM 地理工具箱 桌面版安装包(由 GitHub Actions 自动构建)。
 
             下载对应平台:
             - **macOS (Apple Silicon)**:`*_aarch64.dmg`
@@ -103,7 +103,7 @@ jobs:
       - name: Pack browser extension
         run: |
           version="${GITHUB_REF_NAME#v}"
-          archive="HyperClass_${version}_browser-extension.zip"
+          archive="XMMM-Geo_${version}_browser-extension.zip"
           (cd dist-ext && zip -r "../${archive}" .)
           echo "EXTENSION_ARCHIVE=${archive}" >> "$GITHUB_ENV"
 

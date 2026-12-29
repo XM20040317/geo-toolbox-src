@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'common',
   stage: ['primary', 'junior', 'senior'],
   tags: ['点名', '随机', '课堂管理'],
-  description: '从名单里随机抽取学生,不重复',
+  description: '从名单里随机抽取学生，已抽到的学生不重复出现。',
   icon: 'user-check',
   accent: '#FF6B6B',
   offlineReady: true,

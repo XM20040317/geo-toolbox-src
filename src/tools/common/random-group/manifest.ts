@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'common',
   stage: ['primary', 'junior', 'senior'],
   tags: ['分组', '随机', '课堂管理', '小组'],
-  description: '把学生随机分成若干组,洗牌动画',
+  description: '把学生随机分成若干小组，可设置组数和人数。',
   icon: 'users-group',
   accent: '#7F77DD',
   offlineReady: true,

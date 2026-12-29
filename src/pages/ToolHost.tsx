@@ -1,26 +1,28 @@
 import { Suspense, createElement } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { getTool, getToolComponent } from '../tools/registry';
-import { getSubject } from '../core/subjects';
 import { Shell, StageBar } from '../app/ui';
 
 export function ToolHost() {
   const { toolId } = useParams<{ toolId: string }>();
-  const navigate = useNavigate();
+  const { state } = useLocation();
   const tool = toolId ? getTool(toolId) : undefined;
   const Comp = toolId ? getToolComponent(toolId) : undefined;
 
   if (!tool || !Comp) {
-    return <Shell><StageBar title="工具不存在" onBack={() => navigate('/')} /></Shell>;
+    return <Shell><StageBar title="工具不存在" /></Shell>;
   }
 
-  const subject = getSubject(tool.subject);
+  const homePath = typeof state?.atlasSearch === 'string' && state.atlasSearch
+    ? `/?${state.atlasSearch}`
+    : '/';
+  const isClassroomTool = tool.subject === 'common';
   return (
     <Shell workbench={tool.layout === 'workbench'}>
       <StageBar
-        crumb={subject?.name}
         title={tool.title}
-        onBack={() => navigate(subject ? `/subject/${subject.id}` : '/')}
+        backTo={isClassroomTool ? '/subject/common' : homePath}
+        backLabel={isClassroomTool ? '课堂辅助' : '地理工具'}
       />
       <Suspense fallback={<div className="hc-loading">加载中…</div>}>
         {createElement(Comp)}

@@ -2,11 +2,11 @@ import type { ToolManifest } from '../../../core/types';
 
 export const manifest: ToolManifest = {
   id: 'geography.terrain-explorer',
-  title: '3D 地形与 GIS 探索台',
+  title: '三维地形与高程剖面',
   subject: 'geography',
   stage: ['junior', 'senior'],
   tags: ['地形', '地势三级阶梯', '高程剖面', 'GIS'],
-  description: '在五种离线地貌沙盘中绘制高程剖面，联网时还可飞往卫星影像与真实地形中的地标。',
+  description: '在五种地貌模型中绘制高程剖面，联网后可查看卫星影像和实际地形。',
   icon: 'mountain',
   accent: '#557B42',
   offlineReady: true,

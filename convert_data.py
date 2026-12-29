@@ -4,8 +4,9 @@ import geopandas as gpd, json, sys, os
 sys.stdout.reconfigure(encoding='utf-8')
 import warnings; warnings.filterwarnings('ignore')
 
-BASE = 'D:/happybirthday/地理小工具/data'
-OUT = 'D:/happybirthday/地理小工具/hyperclass-src/src/tools/geography/thematic-maps/real-data.ts'
+ROOT = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.join(ROOT, 'data')
+OUT = os.path.join(ROOT, 'src', 'tools', 'geography', 'thematic-maps', 'real-data.ts')
 
 PALETTE = ['#E24B4A','#E08A4B','#E1A100','#8FB8DE','#15A98B','#7F77DD','#D98A5B','#4C9A5A','#C8895A','#BA9D6B','#D8A44B','#E8C98A','#7FB8D9','#A8C98A','#E0C879','#B56A45','#6B7A99','#C5D96E','#D9A05B','#8FC8A8']
 

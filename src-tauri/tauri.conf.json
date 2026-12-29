@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "xmmmClass",
-  "version": "0.1.0",
-  "identifier": "com.hyperclass.toolbox",
+  "productName": "XMMM 地理工具箱",
+  "version": "2.0.0",
+  "identifier": "io.github.xm20040317.xmmmgeo",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "xmmmClass",
+        "title": "XMMM 地理工具箱",
         "width": 1280,
         "height": 800,
         "minWidth": 900,

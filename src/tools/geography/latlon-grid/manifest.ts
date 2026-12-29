@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'geography',
   stage: ['junior'],
   tags: ['地理', '经纬度', '经纬网', '定位', '读图'],
-  description: '在三维地球与二维经纬网之间同步定位，判断半球和纬度带，用大圆距离批改练习。',
+  description: '在地球仪和经纬网图上同步取点，练习判断半球、纬度带和经纬度。',
   icon: 'grid-dots',
   accent: '#1D9E75',
   offlineReady: true,

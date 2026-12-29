@@ -6,7 +6,7 @@ export const manifest: ToolManifest = {
   subject: 'geography',
   stage: ['junior'],
   tags: ['地理', '中国', '气候', 'WebGIS', '地图定位'],
-  description: '观察中国五种主要气候及分界线，对比气温、降水和代表城市。',
+  description: '查看中国主要气候类型的分布和分界线，练习辨认气候区。',
   icon: 'cloud-rain',
   accent: '#E1A100',
   offlineReady: true,
