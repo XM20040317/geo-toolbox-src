@@ -1,0 +1,64 @@
+.geo-workbench:has(.fluvial-scene) {
+  --fluvial-sidebar: clamp(18.75rem, 29vw, 22rem);
+  --geo-background: #e4ece8;
+}
+.fluvial-panel { padding: 0.35rem; }
+.fluvial-panel > p { margin: 0.65rem 0; line-height: 1.55; }
+.fluvial-panel > .fluvial-note { margin-bottom: 0; font-size: 0.82rem; color: #495957; }
+.fluvial-landforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.fluvial-landforms button { padding-inline: 0.3rem; text-align: start; }
+.fluvial-presets { display: grid; gap: 0.35rem; }
+.fluvial-presets button { text-align: start; }
+.fluvial-factors { display: grid; gap: 0.2rem; margin-block: 0.75rem; }
+.fluvial-factors .geo-tool-range { padding-inline: 0; font-size: 0.92rem; }
+.fluvial-figure {
+  margin: 0.75rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--geo-edge);
+}
+.fluvial-figure figcaption { font-weight: 700; }
+.fluvial-figure svg { display: block; width: 100%; margin-block: 0.3rem; }
+.fluvial-figure svg text { fill: #314440; font-size: 11px; font-variant-numeric: tabular-nums; }
+.fluvial-key { column-gap: 0.7rem; row-gap: 0.2rem; font-size: 0.81rem; }
+.fluvial-key i, .fluvial-caption i {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-end: 0.3em;
+  border-radius: 50%;
+  background: #c99338;
+}
+.fluvial-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+  padding: 0.2rem 0.45rem;
+}
+.fluvial-readings { display: flex; flex: 1; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0; }
+.fluvial-readings > div { min-width: 6.1rem; }
+.fluvial-readings dt, .fluvial-caption span { color: #495957; font-size: 0.81rem; }
+.fluvial-readings dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fluvial-track { flex: 1 1 12rem; }
+.fluvial-track .geo-tool-range { padding: 0; }
+.fluvial-stages {
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: #495957;
+  font-size: 0.8rem;
+}
+.fluvial-stages [aria-current] { color: var(--geo-active); font-weight: 750; }
+.fluvial-caption { display: grid; flex: 0 1 14rem; gap: 0.2rem; font-size: 0.92rem; }
+
+@media (min-width: 48.01rem) {
+  .geo-workbench:not([data-canvas-only]):has(.fluvial-scene) .geo-workbench__canvas {
+    right: var(--fluvial-sidebar);
+    top: 3.9rem;
+    bottom: 8rem;
+  }
+  .geo-workbench:has(.fluvial-scene) .geo-workbench__side { width: var(--fluvial-sidebar); }
+  .geo-workbench:has(.fluvial-scene) .geo-workbench__bottom { padding-right: var(--fluvial-sidebar); }
+}

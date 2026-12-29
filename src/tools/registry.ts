@@ -26,6 +26,7 @@ import { manifest as terrainExplorer } from './geography/terrain-explorer/manife
 import { manifest as weatherHydrology } from './geography/weather-hydrology/manifest';
 import { manifest as seismicVolcano } from './geography/seismic-volcano/manifest';
 import { manifest as moonTides } from './geography/moon-tides/manifest';
+import { manifest as fluvialErosion } from './geography/fluvial-erosion/manifest';
 
 /** 工具注册中心。新增工具 = import 它的 manifest 并加进这个数组。 */
 export const tools: ToolManifest[] = [
@@ -55,6 +56,7 @@ export const tools: ToolManifest[] = [
   weatherHydrology,
   seismicVolcano,
   moonTides,
+  fluvialErosion,
 ];
 
 export const getTool = (id: string): ToolManifest | undefined =>

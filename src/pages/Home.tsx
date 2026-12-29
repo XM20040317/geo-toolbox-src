@@ -26,6 +26,7 @@ const CHAPTERS = [
     ids: [
       'geography.contour-map',
       'geography.terrain-explorer',
+      'geography.fluvial-erosion',
       'geography.plate-tectonics',
       'geography.atmosphere-ocean',
       'geography.weather-hydrology',
