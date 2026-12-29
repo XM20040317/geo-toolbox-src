@@ -1,0 +1,5 @@
+.orrery-play { display: inline-flex; align-items: center; gap: 0.35rem; }
+.orrery-planet-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.orrery-planet-list button { text-align: start; }
+.orrery-detail { border-inline-start: 2px solid var(--geo-active); padding-inline-start: 0.6rem; }
+.orrery-life { margin-top: 0.5rem; padding-top: 0.35rem; border-top: 1px solid var(--geo-edge); }

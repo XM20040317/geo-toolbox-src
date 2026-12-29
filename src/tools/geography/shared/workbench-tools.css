@@ -38,6 +38,25 @@
 .geo-tool-transect { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.4fr); gap: 0.6rem; align-items: center; }
 .geo-tool-transect svg { width: 100%; height: clamp(6rem, 15vh, 9rem); }
 .geo-tool-error { position: absolute; inset: 45% 0 auto; text-align: center; }
+.geo-lab-stage {
+  box-sizing: border-box;
+  position: relative;
+  padding: 4.5rem min(24rem, 45%) 6.25rem var(--geo-inset);
+  background: var(--geo-background);
+}
+.geo-lab-view { position: relative; width: 100%; height: 100%; min-height: 0; }
+.geo-lab-view > svg { display: block; width: 100%; height: 100%; }
+.geo-lab-stage[data-scene="land"] { background: radial-gradient(ellipse at 32% 45%, #f4f5ec, #c4d7d6); }
+.geo-lab-stage[data-scene="space"] { background: radial-gradient(ellipse at 30% 40%, #172b48, #070d18 72%); }
+.geo-workbench[data-canvas-only="true"] .geo-lab-stage { padding: 3.5rem var(--geo-inset) var(--geo-inset); }
+.geo-lab-select { display: grid; gap: 0.3rem; margin-block: 0.75rem; }
+.geo-lab-select select { width: 100%; }
+.geo-lab-panel-group { display: grid; gap: 0.4rem; }
+.geo-lab-panel-group h3 { margin-block: 0.45rem 0; font-size: 0.95rem; }
+.geo-lab-panel-group p { margin-block: 0.35rem; }
+@media (max-width: 48rem) {
+  .geo-workbench:not([data-canvas-only="true"]) .geo-lab-stage { padding: 0.5rem; }
+}
 .geo-tool-orbit { display: block; width: 100%; max-height: 105px; }
 .geo-tool-plate .globe-wrap,
 .geo-tool-plate .globe-canvas { width: 100%; height: 100%; border-radius: 0; }

@@ -27,6 +27,10 @@ import { manifest as weatherHydrology } from './geography/weather-hydrology/mani
 import { manifest as seismicVolcano } from './geography/seismic-volcano/manifest';
 import { manifest as moonTides } from './geography/moon-tides/manifest';
 import { manifest as fluvialErosion } from './geography/fluvial-erosion/manifest';
+import { manifest as mapProjection } from './geography/map-projection/manifest';
+import { manifest as rockCycleFolds } from './geography/rock-cycle-folds/manifest';
+import { manifest as verticalZones } from './geography/vertical-zones/manifest';
+import { manifest as solarSystem } from './geography/solar-system/manifest';
 
 /** 工具注册中心。新增工具 = import 它的 manifest 并加进这个数组。 */
 export const tools: ToolManifest[] = [
@@ -57,6 +61,10 @@ export const tools: ToolManifest[] = [
   seismicVolcano,
   moonTides,
   fluvialErosion,
+  mapProjection,
+  rockCycleFolds,
+  verticalZones,
+  solarSystem,
 ];
 
 export const getTool = (id: string): ToolManifest | undefined =>

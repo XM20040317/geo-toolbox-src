@@ -14,6 +14,7 @@ type Options = {
   label: string;
   position: readonly [number, number, number];
   target: readonly [number, number, number];
+  alpha?: boolean;
 };
 
 export function useOrbitScene(options: Options, initialize: (view: OrbitScene) => void | (() => void), update: () => void) {
@@ -29,7 +30,7 @@ export function useOrbitScene(options: Options, initialize: (view: OrbitScene) =
     const boot = requestAnimationFrame(() => {
       let renderer: THREE.WebGLRenderer;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: options.alpha });
       } catch {
         setUnavailable(true);
         return;

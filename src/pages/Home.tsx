@@ -14,6 +14,7 @@ const CHAPTERS = [
     title: '天文与地球运动',
     ids: [
       'geography.earth-motion',
+      'geography.solar-system',
       'geography.solar-altitude',
       'geography.moon-tides',
       'geography.latlon-grid',
@@ -28,6 +29,8 @@ const CHAPTERS = [
       'geography.terrain-explorer',
       'geography.fluvial-erosion',
       'geography.plate-tectonics',
+      'geography.rock-cycle-folds',
+      'geography.vertical-zones',
       'geography.atmosphere-ocean',
       'geography.weather-hydrology',
       'geography.seismic-volcano',
@@ -39,6 +42,7 @@ const CHAPTERS = [
     title: '地图与区域地理',
     ids: [
       'geography.map-elements',
+      'geography.map-projection',
       'geography.china-provinces',
       'geography.china-regions',
       'geography.china-climate',

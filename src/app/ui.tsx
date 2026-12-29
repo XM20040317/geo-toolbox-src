@@ -11,6 +11,7 @@ import {
   IconGridDots, IconCloudRain, IconQuestionMark, IconDice, IconChartPie, IconMoodSmile,
   IconChartBar, IconSitemap, IconCompass, IconRuler, IconNorthStar, IconMountain, IconSun,
   IconCloudStorm, IconVolcano, IconMoonStars, IconSearch, IconMoon, IconRipple,
+  IconWorldLongitude, IconLayersIntersect, IconSnowflake, IconUniverse,
 } from '@tabler/icons-react';
 
 const ICONS: Record<string, TablerIcon> = {
@@ -29,6 +30,7 @@ const ICONS: Record<string, TablerIcon> = {
   ruler: IconRuler, 'north-star': IconNorthStar, mountain: IconMountain, sun: IconSun,
   moon: IconMoon, search: IconSearch, ripple: IconRipple,
   'cloud-storm': IconCloudStorm, volcano: IconVolcano, 'moon-stars': IconMoonStars,
+  projection: IconWorldLongitude, 'rock-layers': IconLayersIntersect, snowline: IconSnowflake, universe: IconUniverse,
 };
 
 export function Icon(
