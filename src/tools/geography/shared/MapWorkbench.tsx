@@ -12,10 +12,12 @@ type ShellProps = ComponentProps<typeof GeoWorkbenchShell>;
 export function MapWorkbench({ onMapReady, initialView, toolbar, defaultProjection = 'mercator', ...shell }: Pick<
   ShellProps, 'mode' | 'onModeChange' | 'toolbar' | 'sidePanel' | 'legend' | 'bottomBar'
 > & {
+  children?: ShellProps['children'];
   onMapReady: (map: MapLibreMap) => void;
   initialView?: Pick<MapOptions, 'center' | 'zoom' | 'bearing' | 'pitch'>;
   defaultProjection?: MapProjection;
 }) {
+  const { children, ...panels } = shell;
   const online = useOnlineStatus();
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [basemap, setBasemap] = useState<BasemapMode>('offline-vector');
@@ -31,7 +33,7 @@ export function MapWorkbench({ onMapReady, initialView, toolbar, defaultProjecti
   }, [map]);
 
   return (
-    <GeoWorkbenchShell {...shell} basemapMode={online ? basemap : 'offline-vector'}
+    <GeoWorkbenchShell {...panels} basemapMode={online ? basemap : 'offline-vector'}
       basemapOptions={[
         { value: 'offline-vector', label: '离线矢量' },
         { value: 'online-satellite', label: '卫星影像', disabled: !online },
@@ -61,6 +63,7 @@ export function MapWorkbench({ onMapReady, initialView, toolbar, defaultProjecti
         projection={projection}
         onMapReady={(ready) => { setMap(ready); onMapReady(ready); }}
         onFallbackOffline={(reason) => { setBasemap('offline-vector'); setFallback(reason); }} />
+      {children}
     </GeoWorkbenchShell>
   );
 }

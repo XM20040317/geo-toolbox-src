@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type HeightFn } from './slab';
+import { ridgeProfile, type HeightFn } from './slab';
 import { makeTerrainField } from './terrain';
 import { makeVolcano } from './magma';
 import type { DeformMode } from './deform';
@@ -142,7 +142,8 @@ export function buildScene3D(id: ScenarioId, progress: number): Scene3DSpec {
       return base + mtn;
     };
 
-    const topY: HeightFn = (x, z) => profile(x) + detail(x, z) * 0.32;
+    const cones = [-2.15, 0.1, 2.35].map((z, i) => makeVolcano(-5.5 - i * 0.2, z, 1.28, mt * (i === 1 ? 0.38 : 0.28)));
+    const topY: HeightFn = (x, z) => profile(x) + detail(x, z) * 0.32 + cones.reduce((sum, cone) => sum + cone(x, z), 0);
 
     const slabs: SlabSpec[] = [{
       key: 'terrain', x: 0, width: TOTAL_W, depth: D, thickness: BASE_THICK * 1.1,
@@ -153,13 +154,14 @@ export function buildScene3D(id: ScenarioId, progress: number): Scene3DSpec {
 
     // 俯冲板片:从沟底斜插入大陆之下
     const subduct = sub > 0.06
-      ? { x: 0.6, y: -trenchD - 0.9 - sub * 1.0, length: 7.5 + sub * 3.2, dip: 26 + sub * 13 }
+      ? { x: 0.4, y: -trenchD - 0.25, length: 7.0 + sub * 2.5, dip: 14 + sub * 9 }
       : undefined;
 
     return {
       slabs,
       subduct,
-      water: { y: 0.05, width: 40 },
+      magma: mt > 0.3 ? { x: -5.7, y: topY(-5.7, 0.1), radius: 0.52, height: 1.7 + mt * 0.26 } : undefined,
+      water: { y: 0.05, width: TOTAL_W },
       labels: [
         { text: '大陆板块', x: -9.5, y: 2.6, z: D / 2 + 0.9, size: 0.9 },
         { text: '大洋板块', x: 11, y: 0.5, z: D / 2 + 0.9, size: 0.9 },
@@ -186,28 +188,26 @@ export function buildScene3D(id: ScenarioId, progress: number): Scene3DSpec {
       {
         key: 'L', x: -spread - halfW / 2, width: halfW, thickness: BASE_THICK * 0.6, topY: baseL,
         color: 0x7FA8BE, roughness: 0.75,
-        deform: { mode: 'diverge', contactX: halfW / 2, reach: 1.8, amount: ridge * 0.45, side: -1, seed: 2 },
       },
       {
         key: 'R', x: spread + halfW / 2, width: halfW, thickness: BASE_THICK * 0.6, topY: baseR,
         color: 0x7FA8BE, roughness: 0.75,
-        deform: { mode: 'diverge', contactX: -halfW / 2, reach: 1.8, amount: ridge * 0.45, side: 1, seed: 5 },
       },
     ];
     if (ridge > 0.06) {
-      const newW = spread * 2 + 2.6;
-      const newBase = makeTerrainField({ plateW: newW, plateD: D, seed: 53, mountBias: 0.3, land: false });
-      // 海底火山:喷口处随喷发堆积成锥(裂缝两侧各一座)
-      const coneGrow = smooth((p - 0.25) / 0.75);
-      const vC = makeVolcano(0, 1.5, 1.6, 1.25 * coneGrow);
-      const vD = makeVolcano(0, -1.7, 1.35, 1.0 * coneGrow);
-      const newWithVolcano = (x: number, z: number) => newBase(x, z) + vC(x, z) + vD(x, z);
+      const newW = spread * 2;
+      const newWithVolcano = (x: number, z: number) => {
+        const width = Math.max(0.6, spread * 0.48);
+        const shoulders = ridgeProfile(x + width * 0.38, ridge * 0.68, width)
+          + ridgeProfile(x - width * 0.38, ridge * 0.68, width);
+        const center = -0.86 + shoulders - ridgeProfile(x, ridge * 0.59, 0.37) + Math.sin(z * 1.54 + x) * 0.06;
+        const edge = x < 0 ? baseL(halfW / 2, z) : baseR(-halfW / 2, z);
+        return THREE.MathUtils.lerp(center, edge, smooth((Math.abs(x) / spread - 0.65) / 0.35));
+      };
       slabs.push({
-        key: 'new', x: 0, width: newW, thickness: BASE_THICK * 0.45,
+        key: 'new', x: 0, width: newW, thickness: BASE_THICK * 0.6,
         topY: newWithVolcano,
         color: 0x9CC3DB, roughness: 0.7,
-        // 新生海岭:中间隆起
-        deform: { mode: 'converge', contactX: 0, reach: spread * 0.9 + 1.2, amount: ridge, side: 1, seed: 12 },
       });
     }
 
@@ -217,7 +217,7 @@ export function buildScene3D(id: ScenarioId, progress: number): Scene3DSpec {
       magma: magmaT > 0.02
         ? { x: 0, y: -0.45 + ridge + 0.15, radius: 0.8, height: 2.8 + spread * 0.4 }
         : undefined,
-      water: { y: 0.05, width: 34 },
+      water: { y: 0.05, width: 22 + 2 * spread },
       labels: [
         { text: '大洋板块', x: -spread - halfW / 2, y: 0.9, z: D / 2 + 0.9, size: 0.9 },
         { text: '大洋板块', x: spread + halfW / 2, y: 0.9, z: D / 2 + 0.9, size: 0.9 },
@@ -366,7 +366,12 @@ export function applyHeightColors(
     const k = Math.min(1, Math.max(0, (y - y0) / Math.max(0.001, y1 - y0)));
     const e = k * k * (3 - 2 * k);
     t.copy(a).lerp(b, e);
+    if (y1 > 4 && y > 3.1 + Math.sin(pos.getX(i) * 2 + pos.getZ(i)) * 0.2) {
+      t.lerp(SNOW, THREE.MathUtils.smoothstep(y, 3.0, 3.8));
+    }
     arr[i * 3] = t.r; arr[i * 3 + 1] = t.g; arr[i * 3 + 2] = t.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
 }
+
+const SNOW = new THREE.Color(0xf5fbff);

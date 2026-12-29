@@ -37,8 +37,8 @@ body {
 .atlas-brand-sub { font-size: 0.8125rem; color: var(--ink-soft); }
 .atlas-search {
   display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; max-width: 360px;
-  justify-self: end; padding-inline: 12px; border: 1px solid var(--rule-strong);
-  border-radius: 5px; background: var(--paper); color: var(--ink-soft);
+  justify-self: end; padding-inline: 12px; border: 1px solid var(--rule);
+  border-radius: var(--radius-sm); background: var(--paper); color: var(--ink-soft);
 }
 .atlas-search:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
 .atlas-search input {
@@ -52,7 +52,7 @@ body {
 .atlas-seg { border-bottom: 1px solid var(--rule-strong); }
 .atlas-seg button, .atlas-action, .atlas-icon-btn, .hc-back {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  background: transparent; color: var(--ink-soft); border: 0; border-radius: 4px;
+  background: transparent; color: var(--ink-soft); border: 0; border-radius: var(--radius-sm);
   font: inherit; font-size: 0.875rem; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .atlas-seg button { min-width: 44px; padding-inline: 8px; border-bottom: 2px solid transparent; border-radius: 0; }
@@ -76,9 +76,15 @@ body {
   margin: 0; padding: 0; list-style: none;
 }
 .atlas-item {
-  display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-content: start;
-  height: 100%; padding: 12px 4px; border-bottom: 1px solid var(--rule);
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-content: start;
+  align-items: start; height: 100%; padding: 12px 4px; border-bottom: 1px solid var(--rule);
   color: inherit; text-decoration: none;
+}
+.atlas-item-stages { display: flex; align-items: center; gap: 4px; padding-top: 3px; }
+.atlas-stage {
+  display: inline-flex; align-items: center; padding: 2px 6px; border: 1px solid var(--rule);
+  border-radius: 4px; color: var(--ink-soft); font-size: 0.75rem; line-height: 1.4;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .atlas-item:hover { background: var(--paper); }
 .atlas-item:hover .atlas-item-title { color: var(--teal); }
@@ -110,6 +116,8 @@ body {
   .atlas-header-inner { gap: 8px 4px; }
   .atlas-brand { gap: 4px; }
   .atlas-brand svg { width: 32px; height: 32px; }
+  .atlas-item { grid-template-columns: 24px minmax(0, 1fr); }
+  .atlas-item-stages { grid-column: 2; padding-top: 0; }
   .hc-page:not(.hc-page--workbench) { padding: 12px 16px 36px; }
 }
 

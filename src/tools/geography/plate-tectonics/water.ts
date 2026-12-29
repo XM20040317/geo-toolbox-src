@@ -11,7 +11,6 @@ export function makeSeaMaterial(): THREE.MeshPhysicalMaterial {
     opacity: 0.52,
     roughness: 0.12,
     metalness: 0.0,
-    transmission: 0.25,
     side: THREE.DoubleSide,
     depthWrite: false,          // 避免遮挡水下地形
   });
@@ -57,7 +56,7 @@ export function makeLandMaterial(
   seaLevel: number,
 ): THREE.MeshStandardMaterial {
   base.onBeforeCompile = (shader) => {
-    shader.uniforms.uSea = { value: seaLevel };
+    shader.uniforms.uSea = base.userData.sea;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vHeight;')
       // 用【世界坐标】高度判断淹没:板块 mesh 本身可能有 y 偏移
@@ -81,11 +80,11 @@ export function makeLandMaterial(
       `);
     base.userData.shader = shader;
   };
+  base.userData.sea = { value: seaLevel };
   return base;
 }
 
 /** 更新海平面(供滑块调用) */
 export function setSeaLevel(mat: THREE.Material, level: number) {
-  const sh = (mat as THREE.Material & { userData: { shader?: { uniforms: Record<string, { value: number }> } } }).userData.shader;
-  if (sh?.uniforms?.uSea) sh.uniforms.uSea.value = level;
+  mat.userData.sea.value = level;
 }

@@ -112,17 +112,6 @@
 .geo-symbol { color: var(--symbol-color); }
 .geo-tool-button[aria-pressed="true"] .geo-symbol { color: inherit; }
 .geo-map-tooltip { pointer-events: none; color: #132f45; }
-.geo-reference {
-  width: min(72rem, 94vw);
-  max-height: 92dvh;
-  border: 1px solid var(--geo-edge);
-  border-radius: 0.75rem;
-  background: var(--geo-glass);
-  color: inherit;
-}
-.geo-reference::backdrop { background: rgb(5 11 24 / 72%); }
-.geo-reference > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.geo-reference img { display: block; width: 100%; max-height: 73dvh; object-fit: contain; }
 .geo-climate-workspace[data-split="true"] {
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   padding: 5.95rem max(0.5rem, var(--geo-inset)) 1rem;

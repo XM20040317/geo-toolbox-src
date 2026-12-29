@@ -12,7 +12,7 @@ import { provinces } from '../shared/chinaMap';
 import { QuizCard } from '../shared/QuizCard';
 import { ControlButton } from '../shared/WorkbenchControls';
 import { useQuiz } from '../shared/useQuiz';
-import { REAL_RIVERS } from '../thematic-maps/real-data';
+import { CHINA_RIVERS } from '../shared/chinaRivers';
 import { DIRECTION_QUESTIONS, LEGEND_ITEMS, SCALE_QUESTIONS } from './map-elements-data';
 
 const symbols = [
@@ -126,9 +126,10 @@ export function MapElements() {
     addLayers(ready, 'element-coast', feature(worldTopology, worldTopology.objects.land), [
       { id: 'element-coast', source: 'element-coast', type: 'line', paint: { 'line-color': '#137368', 'line-width': 1 } },
     ]);
-    addLayers(ready, 'element-rivers', collection(REAL_RIVERS.map(({ pts, name }) =>
-      shape<LineString>('LineString', pts, { name: name ?? '' }))), [
-      { id: 'element-rivers', source: 'element-rivers', type: 'line', paint: { 'line-color': '#116d9b', 'line-width': 1.45 } },
+    addLayers(ready, 'element-rivers', collection(CHINA_RIVERS.map(({ pts, name }) =>
+      shape<LineString>('LineString', pts, { name }))), [
+      { id: 'element-rivers', source: 'element-rivers', type: 'line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#116d9b', 'line-width': 1.65 } },
     ]);
     addLayers(ready, 'element-cities', pointData([
       ['北京', 116.4, 39.9], ['上海', 121.47, 31.23], ['广州', 113.26, 23.13], ['成都', 104.07, 30.67],

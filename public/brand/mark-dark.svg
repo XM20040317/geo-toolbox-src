@@ -4,6 +4,6 @@
   <path d="M11.5 20.5C21.5 24.5 42.5 24.5 52.5 20.5M11.5 43.5C21.5 39.5 42.5 39.5 52.5 43.5" fill="none" stroke="#39A3B8" stroke-width="1.5" opacity="0.68"/>
   <path d="M51 13L35.7 35.7L13 51L28.3 28.3Z" fill="none" stroke="#0D1520" stroke-width="3" stroke-linejoin="round"/>
   <path d="M51 13L35.7 35.7L28.3 28.3Z" fill="#E56A4E"/>
-  <path d="M13 51L35.7 35.7L28.3 28.3Z" fill="#E8EDF2"/>
+  <path d="M13 51L35.7 35.7L28.3 28.3Z" fill="#EBF0F4"/>
   <circle cx="32" cy="32" r="3" fill="#0D1520" stroke="#39A3B8" stroke-width="1.5"/>
 </svg>

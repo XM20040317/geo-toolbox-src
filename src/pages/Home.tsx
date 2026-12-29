@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getTool, toolsBySubject } from '../tools/registry';
+import { getTool } from '../tools/registry';
 import type { ToolManifest } from '../core/types';
 import { AtlasToolList, Logo, Icon } from '../app/ui';
 import { save } from '../core/storage';
@@ -54,8 +54,6 @@ const CHAPTER_TOOLS = CHAPTERS.map((chapter) => ({
     .map((id) => getTool(id))
     .filter((tool): tool is ToolManifest => Boolean(tool)),
 }));
-
-const classroomToolCount = toolsBySubject('common').length;
 
 const STAGE_OPTIONS: { value: StageFilter; label: string }[] = [
   { value: 'all', label: '全部' },
@@ -145,7 +143,7 @@ export function Home() {
               ))}
             </div>
 
-            <Link to="/subject/common" className="atlas-action">课堂辅助（{classroomToolCount}）</Link>
+            <Link to="/subject/common" className="atlas-action">课堂辅助</Link>
           </div>
           <div className="atlas-actions">
             <button

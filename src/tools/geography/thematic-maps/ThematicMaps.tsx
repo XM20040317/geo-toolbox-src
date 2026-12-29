@@ -1,19 +1,20 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import type { MultiLineString } from 'geojson';
+import type { LineString, Point } from 'geojson';
 import { Popup } from 'maplibre-gl';
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import { clippedZones, clipLine, largestPolygon, provinces } from '../shared/chinaMap';
 import { MapWorkbench } from '../shared/MapWorkbench';
-import { addLayers, collection, featureAt, nextIndex, shape, visible } from '../shared/mapLayers';
+import { addLabels, addLayers, collection, featureAt, nextIndex, shape, visible } from '../shared/mapLayers';
 import type { Mode } from '../shared/mapLayers';
 import { QuizCard } from '../shared/QuizCard';
 import { ControlButton } from '../shared/WorkbenchControls';
 import { useQuiz } from '../shared/useQuiz';
 import { provinceEntries } from '../shared/provinceData';
 import { LAYER_INFO } from './facts';
-import { LAYERS, LAYER_ORDER, TEMP_PRESETS, RIVER_LINES, RAILWAY_LINES, tempHit } from './thematic-data';
-import { REAL_RIVERS } from './real-data';
-import type { Zone } from './thematic-data';
+import { LAYERS, LAYER_ORDER, TEMP_PRESETS, RAILWAY_HUBS, tempHit } from './thematic-data';
+import { CHINA_RIVERS } from '../shared/chinaRivers';
+import { ReferenceAtlas } from './ReferenceAtlas';
+import type { Line, Zone } from './thematic-data';
 
 const orderedClasses: Record<string, string[]> = {
   relief: ['third', 'second', 'first'],
@@ -40,7 +41,7 @@ export function ThematicMaps() {
   const [activeColor, setActiveColor] = useState('');
   const [detail, setDetail] = useState<{ id: string; province: string } | null>(null);
   const [index, setIndex] = useState(0);
-  const [reference, setReference] = useState<HTMLDialogElement | null>(null);
+  const [reference, setReference] = useState(false);
   const quiz = useQuiz();
 
   const current = LAYERS[layer];
@@ -49,7 +50,7 @@ export function ThematicMaps() {
   const legend = temp?.legend ?? current.legend;
   const practice = mode === 'practice';
   const revealed = !practice || quiz.picked !== null;
-  const showColumns = extrude && !!orderedClasses[layer] && !practice;
+  const showColumns = extrude && !!orderedClasses[layer] && !practice && !reference;
 
   const zoned = useMemo(() => {
     const current = LAYERS[layer];
@@ -67,13 +68,24 @@ export function ThematicMaps() {
     return { zones, areas, samples: collection(samples) };
   }, [layer, month]);
 
-  const lines = useMemo(() => {
-    if (layer === 'rivers') return [...REAL_RIVERS, ...RIVER_LINES.filter((line) => line.id === 'canal')];
-    if (layer === 'railway') return RAILWAY_LINES;
+  const lines = useMemo<Line[]>(() => {
+    if (layer === 'rivers') return CHINA_RIVERS;
     return temperaturePreset(layer, month)?.lines ?? LAYERS[layer].lines ?? [];
   }, [layer, month]);
-  const lineData = useMemo(() => collection(lines.map(({ id, name, pts, dash }) =>
-    shape<MultiLineString>('MultiLineString', clipLine(pts), { id, name: name ?? '', dash: Number(!!dash) }))), [lines]);
+  const lineData = useMemo(() => collection(lines.flatMap(({ id, name, pts, dash }) => {
+    const parts = LAYERS[layer].kind === 'annotation' ? [pts] : clipLine(pts);
+    return parts.filter((part) => part.length > 1).map((part) =>
+      shape<LineString>('LineString', part, { id, name: name ?? '', dash: Number(!!dash) }));
+  })), [layer, lines]);
+  const labels = useMemo(() => {
+    const points = lines.flatMap(({ id, name, labelAt }) => name && labelAt
+      ? [shape<Point>('Point', labelAt, { id, name, hub: 0 })] : []);
+    const areas = layer === 'terrain' ? zoned.zones.map(({ id, name, labelAt }) =>
+      shape<Point>('Point', labelAt, { id, name, hub: 0 })) : [];
+    const hubs = layer === 'railway' ? Object.entries(RAILWAY_HUBS).map(([name, at]) =>
+      shape<Point>('Point', at, { id: name, name, hub: 1 })) : [];
+    return collection([...hubs, ...points, ...areas]);
+  }, [layer, lines, zoned]);
 
   const available = zoned.zones.filter((zone) => zoned.areas.features.some((item) => item.properties?.id === zone.id));
   const target = available[index % Math.max(1, available.length)];
@@ -87,20 +99,21 @@ export function ThematicMaps() {
   } : null;
 
   function changeLayer(value: string) {
-    setLayer(value); setMonth('jan'); setExtrude(false); setDetail(null); setActiveColor(''); setIndex(0); quiz.reset();
+    setLayer(value); setMonth('jan'); setExtrude(false); setReference(false); setDetail(null); setActiveColor(''); setIndex(0); quiz.reset();
     if (showColumns) map?.easeTo({ pitch: 0 });
   }
 
   const onMapClick = useEffectEvent((event: MapMouseEvent) => {
     if (practice) return;
-    const found = featureAt(event.target, event.point, [showColumns ? 'thematic-columns' : 'thematic-line', 'thematic-dash', 'thematic-fill']);
+    const found = featureAt(event.target, event.point, showColumns ? ['thematic-columns']
+      : ['thematic-hubs', 'thematic-labels', 'thematic-line', 'thematic-dash', 'thematic-fill']);
     const province = featureAt(event.target, event.point, ['thematic-province-hit']);
     setDetail(found ? { id: found.properties.id, province: found.properties.province ?? province?.properties.name ?? '' } : null);
   });
 
   const onMapHover = useEffectEvent((event: MapMouseEvent, popup: Popup) => {
-    const found = practice ? null : featureAt(event.target, event.point,
-      [showColumns ? 'thematic-columns' : 'thematic-line', 'thematic-dash', 'thematic-fill']);
+    const found = practice ? null : featureAt(event.target, event.point, showColumns ? ['thematic-columns']
+      : ['thematic-hubs', 'thematic-labels', 'thematic-line', 'thematic-dash', 'thematic-fill']);
     if (!found) { popup.remove(); return; }
     const label = zoned.zones.find(({ id }) => id === found.properties.id);
     const province = found.properties.province ?? featureAt(event.target, event.point, ['thematic-province-hit'])?.properties.name;
@@ -128,7 +141,8 @@ export function ThematicMaps() {
     map.getSource<GeoJSONSource>('thematic-zones')?.setData(zoned.areas);
     map.getSource<GeoJSONSource>('thematic-provinces')?.setData(zoned.samples);
     map.getSource<GeoJSONSource>('thematic-lines')?.setData(lineData);
-  }, [map, zoned, lineData]);
+    map.getSource<GeoJSONSource>('thematic-labels')?.setData(labels);
+  }, [map, zoned, lineData, labels]);
 
   useEffect(() => {
     if (!map) return;
@@ -137,6 +151,7 @@ export function ThematicMaps() {
     visible(map, 'thematic-columns', showColumns);
     visible(map, 'thematic-line', !showColumns && revealed);
     visible(map, 'thematic-dash', !showColumns && revealed);
+    visible(map, 'thematic-labels', !showColumns && revealed);
     map.setPaintProperty('thematic-fill', 'fill-color', revealed ? ['get', 'color']
       : ['case', ['==', ['get', 'id'], highlighted ?? ''], '#578099', '#eee9d7']);
     map.setPaintProperty('thematic-fill', 'fill-opacity', activeColor && revealed
@@ -147,12 +162,14 @@ export function ThematicMaps() {
       ['case', ['==', ['get', 'id'], highlighted ?? ''], '#f99565', ['get', 'color']]);
     for (const layerId of ['thematic-line', 'thematic-dash']) {
       map.setPaintProperty(layerId, 'line-width', ['case', ['==', ['get', 'id'], highlighted ?? ''], 4, 1.8]);
+      map.setPaintProperty(layerId, 'line-color', layer === 'rivers' ? '#167ca0' : layer === 'railway' ? '#9d4c40'
+        : layer === 'mountains' ? '#80563c' : '#244f70');
     }
-  }, [map, revealed, showColumns, activeColor, highlighted]);
+  }, [map, layer, revealed, showColumns, activeColor, highlighted]);
 
   return <MapWorkbench mode={mode} onModeChange={(value) => {
     if (value === mode) return;
-    setMode(value); setDetail(null); setActiveColor(''); setExtrude(false); quiz.reset();
+    setMode(value); setDetail(null); setActiveColor(''); setExtrude(false); setReference(false); quiz.reset();
     if (value === 'practice') {
       if (current.kind !== 'choropleth') changeLayer('relief');
       map?.flyTo({ center: [104.5, 35.5], zoom: 3.3, pitch: 0 });
@@ -168,7 +185,7 @@ export function ThematicMaps() {
     ]);
     addLayers(ready, 'thematic-lines', collection([]), [
       { id: 'thematic-line', source: 'thematic-lines', type: 'line', filter: ['==', ['get', 'dash'], 0],
-        paint: { 'line-color': '#244f70' } },
+        layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#244f70' } },
       { id: 'thematic-dash', source: 'thematic-lines', type: 'line', filter: ['==', ['get', 'dash'], 1],
         paint: { 'line-color': '#244f70', 'line-dasharray': [3, 2] } },
     ]);
@@ -177,6 +194,13 @@ export function ThematicMaps() {
         layout: { visibility: 'none' }, paint: { 'fill-extrusion-color': ['get', 'color'],
           'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': 0.9 } },
     ]);
+    addLayers(ready, 'thematic-labels', collection([]), [
+      { id: 'thematic-hubs', source: 'thematic-labels', type: 'circle', filter: ['==', ['get', 'hub'], 1],
+        paint: { 'circle-radius': 3.5, 'circle-color': '#9d4c40', 'circle-stroke-width': 1, 'circle-stroke-color': '#fff' } },
+    ]);
+    addLabels(ready, 'thematic-labels', 'thematic-labels', 12);
+    ready.setLayoutProperty('thematic-labels', 'text-variable-anchor', ['top', 'bottom', 'left', 'right']);
+    ready.setLayoutProperty('thematic-labels', 'text-radial-offset', 0.55);
     setMap(ready);
   }} toolbar={<>
     <select aria-label="选择专题" value={layer} onChange={(event) => changeLayer(event.currentTarget.value)}>
@@ -190,13 +214,16 @@ export function ThematicMaps() {
           setActiveColor(''); setDetail(null); setIndex(0); quiz.reset();
         }} /> <output>{temp.name}</output>
     </label>}
-    {!practice && orderedClasses[layer] && <>
+    {!practice && !reference && orderedClasses[layer] && <>
       <ControlButton pressed={!showColumns} onClick={() => { setExtrude(false); setDetail(null); map?.easeTo({ pitch: 0 }); }}>分级设色</ControlButton>
       <ControlButton pressed={showColumns} onClick={() => { setExtrude(true); setDetail(null); map?.easeTo({ pitch: 58 }); }}>立体柱状</ControlButton>
     </>}
-    {!practice && current.image && <ControlButton onClick={() => reference?.showModal()}>查看参考图</ControlButton>}
+    {!practice && current.image && <div className="geo-tool-controls" role="group" aria-label="图谱视图">
+      <ControlButton pressed={!reference} onClick={() => setReference(false)}>交互矢量</ControlButton>
+      <ControlButton pressed={reference} onClick={() => setReference(true)}>高清图谱</ControlButton>
+    </div>}
   </>}
-    legend={revealed && legend.length > 0 && <div className="geo-tool-controls" aria-label="专题图例">
+    legend={!reference && revealed && legend.length > 0 && <div className="geo-tool-controls" aria-label="专题图例">
       {legend.map(({ label, color }) => practice
         ? <span key={label}><i className="geo-tool-swatch" style={{ background: color }} />{label}</span>
         : <ControlButton key={label} pressed={activeColor === color} onClick={() => setActiveColor(activeColor === color ? '' : color)}>
@@ -211,15 +238,9 @@ export function ThematicMaps() {
         <strong>{[detail?.province, zone?.name ?? line?.name].filter(Boolean).join(' · ')}</strong>
         {zone?.value && <p>{zone.value}</p>}
         {zone?.facts && <p>{zone.facts}</p>}
-      </div> : <p>{info.key}</p>}
+      </div> : detail ? <p>{detail.id}</p> : <p>{info.key}</p>}
       <details><summary>知识点与来源</summary><ul>{info.points.map((point) => <li key={point}>{point}</li>)}</ul><small>{current.source}</small></details>
-      <dialog ref={setReference} className="geo-reference" onClick={(event) => {
-        if (event.target === event.currentTarget) event.currentTarget.close();
-      }}>
-        <div><h2 className="geo-tool-heading">{current.title}</h2>
-          <ControlButton onClick={() => reference?.close()}>关闭参考图</ControlButton></div>
-        {current.image && <img src={import.meta.env.BASE_URL + current.image} alt={current.title} />}
-        <p>{current.source}</p>
-      </dialog>
-    </>} />;
+    </>}>
+    {reference && current.image && <ReferenceAtlas key={current.image} image={current.image} title={current.title} />}
+  </MapWorkbench>;
 }

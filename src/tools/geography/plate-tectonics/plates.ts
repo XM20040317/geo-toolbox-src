@@ -2,7 +2,7 @@ import { REAL_BOUNDARIES, REAL_PLATES, SUBDUCTION_ZONES } from './platesRealData
 
 /**
  * 六大板块 —— 真实边界数据
- * 数据来源: Peter Bird PB2002 板块模型(fraxen/tectonicplates, CC-BY 4.0)
+ * 数据来源: Peter Bird PB2002 板块模型（fraxen/tectonicplates，ODC-By 1.0）
  * 已按人教版教材归并为六大板块;边界为学术界标准板块边界,不再是手绘近似。
  */
 export type Plate = {

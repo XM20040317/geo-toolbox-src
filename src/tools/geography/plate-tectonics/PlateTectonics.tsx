@@ -11,6 +11,8 @@ import { SCENARIOS, byScenario, stepIndexAt } from './motion';
 import type { ScenarioId } from './motion';
 import { PlateScene3D } from './PlateScene3D';
 import { Globe3D } from './Globe3D';
+import type { GlobeHandle } from '../../../engines/three/GlobeCore';
+import { boundaryKinds, landmarks, plateAnchors } from './pb2002';
 
 const W = 1000;
 const H = 500;
@@ -56,8 +58,10 @@ export function PlateTectonics() {
   const [seaLevel, setSeaLevel] = useState(0.05);
   const [showPlates, setShowPlates] = useState(true);
   const [focus, setFocus] = useState<string | null>(null);
+  const [landmark, setLandmark] = useState<(typeof landmarks)[number] | null>(null);
   const [showBelts, setShowBelts] = useState(true);
   const progressRef = useRef(0);
+  const globe = useRef<GlobeHandle>(null);
   const quiz = useQuiz();
   const scene = byScenario(sceneId);
   const step = stepIndexAt(scene, progress);
@@ -93,7 +97,16 @@ export function PlateTectonics() {
   }
 
   function pickPlate(id: string) {
+    setLandmark(null);
     setFocus((current) => current === id ? null : id);
+    const point = plateAnchors[id];
+    if (point && view === 'globe') globe.current?.focusLatLon(point.lat, point.lon);
+  }
+
+  function pickLandmark(point: (typeof landmarks)[number]) {
+    setLandmark(point);
+    setFocus(null);
+    globe.current?.focusLatLon(point.lat, point.lon);
   }
 
   function clickMap(event: MouseEvent<SVGSVGElement>) {
@@ -134,8 +147,18 @@ export function PlateTectonics() {
           <ControlButton key={id} pressed={focus === id} onClick={() => pickPlate(id)}>{name}</ControlButton>)}</div>
         {plate && <dl className="geo-tool-facts"><dt>运动</dt><dd>{plate.facts.move}</dd>
           <dt>边界</dt><dd>{plate.facts.boundary}</dd><dt>说明</dt><dd>{plate.facts.note}</dd></dl>}
+        {view === 'globe' && <>
+          <h3>典型边界</h3>
+          <div className="geo-tool-controls">{landmarks.map((point) =>
+            <ControlButton key={point.name} pressed={landmark === point} onClick={() => pickLandmark(point)}>{point.name}</ControlButton>)}</div>
+          {landmark && <p role="status">{boundaryKinds[landmark.kind].label} · {landmark.note}</p>}
+          <small>PB2002 · Peter Bird（2003）与 Nordpil。箭头示意局部相对运动。</small>
+        </>}
       </>}
-      legend={<span className="geo-tool-legend">{view === 'motion' ? '拖动旋转视角 · 滚轮或双指缩放' : '红线标示主要俯冲带'}</span>}
+      legend={view === 'globe' ? <div className="geo-tool-controls" aria-label="板块边界图例">
+        {Object.values(boundaryKinds).map(({ color, label }) =>
+          <span key={label}><i className="geo-tool-swatch" style={{ background: color }} />{label}</span>)}
+      </div> : <span className="geo-tool-legend">{view === 'motion' ? '拖动旋转视角 · 滚轮或双指缩放' : '红线标示主要俯冲带'}</span>}
       bottomBar={view === 'motion' ? <div className="geo-tool-controls">
         <ControlButton pressed={playing} onClick={() => {
           if (!playing && progress >= 1) seek(0);
@@ -155,8 +178,8 @@ export function PlateTectonics() {
       <div className="geo-tool-views geo-tool-plate">
         {view === 'motion' && <div className="geo-tool-scene"><PlateScene3D sceneId={sceneId} progress={progress}
           autoRotate={autoRotate} seaLevel={seaLevel} /></div>}
-        {view === 'globe' && <div className="geo-tool-scene"><Globe3D showBelts={showBelts} showPlates={showPlates}
-          highlight={focus} autoRotate={autoRotate} onPick={pickPlate} /></div>}
+        {view === 'globe' && <div className="geo-tool-scene"><Globe3D globeRef={globe} showBelts={showBelts} showPlates={showPlates}
+          highlight={focus} autoRotate={autoRotate} onPick={pickPlate} onLandmark={pickLandmark} /></div>}
         {view === 'map' && <div className="geo-tool-scene geo-tool-planar">
           <svg viewBox={'0 0 ' + W + ' ' + H} aria-label="板块分布图" className="geo-tool-map" onClick={clickMap}>
             <path d={grid} fill="none" stroke="#89a5ad" strokeWidth=".65" />

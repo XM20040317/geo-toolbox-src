@@ -10,6 +10,7 @@ export type MagmaState = {
   power: number;            // 喷发强度 0..1
   spread: number;           // 喷口宽度
   origin: THREE.Vector3;    // 喷口位置
+  ash: boolean;
 };
 
 export function makeMagmaSystem(count = 380): THREE.Points {
@@ -34,13 +35,14 @@ export function makeMagmaSystem(count = 380): THREE.Points {
     power: 1,
     spread: 1,
     origin: new THREE.Vector3(0, 0, 0),
+    ash: false,
   };
 
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.NormalBlending,
-    uniforms: { uTime: { value: 0 }, uScale: { value: 1 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uAsh: { value: 0 } },
     vertexShader: /* glsl */`
       attribute float aSeed;
       uniform float uTime;
@@ -57,6 +59,7 @@ export function makeMagmaSystem(count = 380): THREE.Points {
     `,
     fragmentShader: /* glsl */`
       varying float vHeat;
+      uniform float uAsh;
       void main() {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
@@ -69,7 +72,9 @@ export function makeMagmaSystem(count = 380): THREE.Points {
           ? mix(mid, hot, (vHeat - 0.6) / 0.4)
           : mix(cold, mid, pow(vHeat / 0.6, 0.8));
         // 边缘略透,中心实 → 像发光的熔滴
-        gl_FragColor = vec4(col, soft * (0.72 + vHeat * 0.28));
+        float ash = uAsh * (1.0 - smoothstep(0.18, 0.5, vHeat));
+        col = mix(col, vec3(0.40, 0.35, 0.33), ash);
+        gl_FragColor = vec4(col, soft * mix(0.72 + vHeat * 0.28, 0.28, ash));
       }
     `,
   });
@@ -90,7 +95,7 @@ export function makeMagmaSystem(count = 380): THREE.Points {
       const r = rad * power * px;
       pos.setXYZ(
         i,
-        origin.x + Math.cos(ang[i]) * r,
+        origin.x + Math.cos(ang[i]) * r + (state.ash ? t * t * 0.9 : 0),
         origin.y + rise * power * px,
         origin.z + Math.sin(ang[i]) * r,
       );
@@ -98,6 +103,7 @@ export function makeMagmaSystem(count = 380): THREE.Points {
     pos.needsUpdate = true;
     geo.computeBoundingSphere();
     mat.uniforms.uTime.value = time;
+    mat.uniforms.uAsh.value = Number(state.ash);
   };
 
   /** 供外部设置喷发参数 */

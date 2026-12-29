@@ -20,6 +20,7 @@ export function makeSlab(
   jitterSeed = 0,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
+  const uv: number[] = [];
   const indices: number[] = [];
   const top: number[][] = [];
   const bot: number[][] = [];
@@ -39,6 +40,7 @@ export function makeSlab(
       const z = -halfD + (depth * iz) / segZ;
       top[ix][iz] = positions.length / 3;
       positions.push(x, topY(x, z) + noise(x, z), z);
+      uv.push(ix / segX, iz / segZ);
     }
   }
   for (let ix = 0; ix < segX; ix++) {
@@ -56,6 +58,7 @@ export function makeSlab(
       const z = -halfD + (depth * iz) / segZ;
       bot[ix][iz] = positions.length / 3;
       positions.push(x, -thickness, z);
+      uv.push(ix / segX, iz / segZ);
     }
   }
   for (let ix = 0; ix < segX; ix++) {
@@ -65,51 +68,58 @@ export function makeSlab(
     }
   }
 
-  // —— 四个侧面 ——
-  // 注意绕序:必须让法线朝【外】,否则背面剔除会让板块看起来"中空"。
-  // 已用叉积逐面校验过。
-  for (let ix = 0; ix < segX; ix++) {
-    // iz=0 面(z 最小) → 法线朝 -Z
-    const t0 = top[ix][0], t1 = top[ix + 1][0], b0 = bot[ix][0], b1 = bot[ix + 1][0];
-    indices.push(t0, t1, b0, t1, b1, b0);
-    // iz=segZ 面(z 最大) → 法线朝 +Z
-    const t2 = top[ix][segZ], t3 = top[ix + 1][segZ], b2 = bot[ix][segZ], b3 = bot[ix + 1][segZ];
-    indices.push(t2, b2, t3, t3, b2, b3);
+  const sideStart = indices.length;
+  // Duplicate the rim so the cut faces have flat normals and independent strata UVs.
+  function wall(edge: number[][], reverse: boolean) {
+    const start = positions.length / 3;
+    edge.forEach(([x, z], i) => {
+      for (const [table, v] of [[top, 1], [bot, 0]] as const) {
+        const offset = table[x][z] * 3;
+        positions.push(...positions.slice(offset, offset + 3));
+        uv.push(i / (edge.length - 1), v);
+      }
+      if (!i) return;
+      const a = start + (i - 1) * 2;
+      const b = a + 2;
+      if (reverse) indices.push(a, a + 1, b, b, a + 1, b + 1);
+      else indices.push(a, b, a + 1, b, b + 1, a + 1);
+    });
   }
-  for (let iz = 0; iz < segZ; iz++) {
-    // ix=0 面(x 最小) → 法线朝 -X
-    const t0 = top[0][iz], t1 = top[0][iz + 1], b0 = bot[0][iz], b1 = bot[0][iz + 1];
-    indices.push(t0, b0, t1, t1, b0, b1);
-    // ix=segX 面(x 最大) → 法线朝 +X
-    const t2 = top[segX][iz], t3 = top[segX][iz + 1], b2 = bot[segX][iz], b3 = bot[segX][iz + 1];
-    indices.push(t2, t3, b2, t3, b3, b2);
-  }
+  wall(Array.from({ length: segX + 1 }, (_, x) => [x, 0]), false);
+  wall(Array.from({ length: segX + 1 }, (_, x) => [x, segZ]), true);
+  wall(Array.from({ length: segZ + 1 }, (_, z) => [0, z]), true);
+  wall(Array.from({ length: segZ + 1 }, (_, z) => [segX, z]), false);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(indices);
+  geo.addGroup(0, sideStart, 0);
+  geo.addGroup(sideStart, indices.length - sideStart, 1);
   geo.computeVertexNormals();
   return geo;
 }
 
 /** 生成"俯冲板片":一条从地表斜插下去的厚板 */
+export function subductionHeight(t: number, length: number, dipDeg: number) {
+  return -length * (0.16 * t + Math.tan(THREE.MathUtils.degToRad(dipDeg)) * t ** 1.75);
+}
+
 export function makeSlabPlate(
   length: number,
   depth: number,
   thickness: number,
   dipDeg: number,
 ): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(length, thickness, depth, 32, 1, 6);
+  const g = new THREE.BoxGeometry(length, thickness, depth, 48, 1, 6);
   const pos = g.attributes.position;
   // 沿长度方向做弯曲(俯冲板片是弯的)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    const t = (x + length / 2) / length;          // 0→1
-    const bend = Math.pow(t, 2) * length * 0.35;  // 越往深处越弯
-    pos.setY(i, pos.getY(i) - bend);
+    const t = 0.5 - x / length;
+    pos.setXY(i, x - length / 2, pos.getY(i) + subductionHeight(t, length, dipDeg));
   }
   g.computeVertexNormals();
-  g.rotateZ((-dipDeg * Math.PI) / 180);
   return g;
 }
 

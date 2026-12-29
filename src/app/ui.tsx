@@ -88,6 +88,10 @@ export function AtlasToolList({ tools, atlasSearch }: { tools: ToolManifest[]; a
               <span className="atlas-item-title">{tool.title}</span>
               <span className="atlas-item-desc">{tool.description}</span>
             </span>
+            <span className="atlas-item-stages">
+              {tool.stage.includes('junior') && <span className="atlas-stage">初中</span>}
+              {tool.stage.includes('senior') && <span className="atlas-stage">高中</span>}
+            </span>
           </Link>
         </li>
       ))}
