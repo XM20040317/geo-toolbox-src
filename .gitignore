@@ -29,6 +29,7 @@ dist-ssr
 store/*.zip
 
 # local build artifacts & test screenshots
+/release-local/
 dist-single/
 /test-*.py
 /*.png
