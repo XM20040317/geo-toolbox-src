@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { MultiLineString, Point } from 'geojson';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
-import { clipLine, clippedZones, provinces } from './chinaMap';
+import { clipLine, clippedZones, provinceBorders } from './chinaMap';
 import type { TeachingZone } from './chinaMap';
 import { MapWorkbench } from './MapWorkbench';
 import { addLabels, addLayers, collection, featureAt, nextIndex, shape, visible } from './mapLayers';
@@ -78,8 +78,8 @@ export function ChinaZonesWorkbench({ zones, boundaries, facts, boundaryFacts, e
         { id: 'zone-fill', type: 'fill', source: 'teaching-zones', paint: { 'fill-color': ['get', 'color'] } },
         { id: 'zone-focus', type: 'line', source: 'teaching-zones', filter: ['==', ['get', 'id'], ''],
           paint: { 'line-color': '#244960', 'line-width': 2.5 } },
-      ]);
-      addLayers(ready, 'zone-provinces', provinces, [
+      ], 'china-boundaries');
+      addLayers(ready, 'zone-provinces', provinceBorders, [
         { id: 'zone-province-lines', source: 'zone-provinces', type: 'line', paint: { 'line-color': '#385566', 'line-opacity': 0.42 } },
       ]);
       const lineData = collection(boundaries.map(({ id, name, pts, dash }) =>

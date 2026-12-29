@@ -1,10 +1,7 @@
-import type { FeatureCollection } from 'geojson';
 import type {
   RasterDEMSourceSpecification, RasterSourceSpecification, SkySpecification, StyleSpecification,
 } from 'maplibre-gl';
-import { feature } from 'topojson-client';
-import chinaJson from '../../../public/content/geography/world-countries/china-standard.json?raw';
-import { worldTopology } from '../worldTopology';
+import { chinaStandard, offlineWorld } from './offlineGeometry';
 
 export type BasemapMode = 'offline-vector' | 'online-satellite' | 'online-terrain-3d';
 export type MapProjection = 'globe' | 'mercator';
@@ -31,9 +28,6 @@ export const MERCATOR_SKY: SkySpecification = {
   'atmosphere-blend': 0,
 };
 
-const countries = feature(worldTopology, worldTopology.objects.countries);
-const china = JSON.parse(chinaJson) as FeatureCollection;
-
 export const SATELLITE_SOURCE_ID = 'satellite-imagery';
 export const TERRAIN_SOURCE_ID = 'terrain-dem';
 export const FIRST_BOUNDARY_LAYER = 'world-boundaries';
@@ -55,28 +49,25 @@ export const terrainSource: RasterDEMSourceSpecification = {
   attribution: 'Elevation © Mapzen and contributors',
 };
 
-// Match the existing World Countries tool's choice of boundary data for China.
-const worldBoundaries: FeatureCollection = {
-  type: 'FeatureCollection',
-  features: countries.features.filter(({ id }) => id !== '156' && id !== '158' && id !== 156 && id !== 158),
-};
-
 export function createOfflineStyle(): StyleSpecification {
   return {
     version: 8,
     sources: {
-      'world-countries': { type: 'geojson', data: worldBoundaries },
-      'china-standard': { type: 'geojson', data: china },
+      'world-countries': { type: 'geojson', data: offlineWorld.countries, tolerance: 0 },
+      'world-borders': { type: 'geojson', data: offlineWorld.boundaries, tolerance: 0 },
+      'land-underlay': { type: 'geojson', data: offlineWorld.underlay, tolerance: 0 },
+      'china-standard': { type: 'geojson', data: chinaStandard, tolerance: 0 },
     },
     layers: [
       { id: 'ocean', type: 'background', paint: { 'background-color': '#b4d7e8' } },
+      { id: 'land-underlay', type: 'fill', source: 'land-underlay', paint: { 'fill-color': '#f3f1db' } },
       { id: 'world-land', type: 'fill', source: 'world-countries', paint: { 'fill-color': '#f3f1db' } },
       {
         id: 'china-land', type: 'fill', source: 'china-standard',
         filter: ['==', ['get', 'kind'], 'land'], paint: { 'fill-color': '#e1eed6' },
       },
       {
-        id: FIRST_BOUNDARY_LAYER, type: 'line', source: 'world-countries',
+        id: FIRST_BOUNDARY_LAYER, type: 'line', source: 'world-borders',
         paint: { 'line-color': '#416579', 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.7, 8, 1.8] },
       },
       {

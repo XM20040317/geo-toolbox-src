@@ -1,14 +1,13 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { geoDistance, geoInterpolate } from 'd3-geo';
-import { feature } from 'topojson-client';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import { NavigationControl } from 'maplibre-gl';
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
-import { worldTopology } from '../../../engines/worldTopology';
+import { offlineWorld } from '../../../engines/maplibre/offlineGeometry';
 import { MapWorkbench } from '../shared/MapWorkbench';
 import { addLabels, addLayers, collection, shape, visible } from '../shared/mapLayers';
 import type { MapPosition, Mode } from '../shared/mapLayers';
-import { provinces } from '../shared/chinaMap';
+import { provinceBorders } from '../shared/chinaMap';
 import { QuizCard } from '../shared/QuizCard';
 import { ControlButton } from '../shared/WorkbenchControls';
 import { useQuiz } from '../shared/useQuiz';
@@ -119,11 +118,11 @@ export function MapElements() {
     ready.addControl(new NavigationControl({ showZoom: false, visualizePitch: true }), 'bottom-right');
     ready.setPaintProperty('world-boundaries', 'line-dasharray', [4, 2, 1, 2]);
     ready.setPaintProperty('china-boundaries', 'line-dasharray', [4, 2, 1, 2]);
-    addLayers(ready, 'element-provinces', provinces, [
+    addLayers(ready, 'element-provinces', provinceBorders, [
       { id: 'element-provinces', source: 'element-provinces', type: 'line',
         paint: { 'line-color': '#674470', 'line-width': 1, 'line-dasharray': [3, 2] } },
     ]);
-    addLayers(ready, 'element-coast', feature(worldTopology, worldTopology.objects.land), [
+    addLayers(ready, 'element-coast', offlineWorld.coast, [
       { id: 'element-coast', source: 'element-coast', type: 'line', paint: { 'line-color': '#137368', 'line-width': 1 } },
     ]);
     addLayers(ready, 'element-rivers', collection(CHINA_RIVERS.map(({ pts, name }) =>

@@ -4,6 +4,7 @@
 
 // —— 复用 china-climate 的气候数据(气候类型专题图直接沿用既有工具的数据,保证一致)
 import { BOUNDARIES as CLIMATE_BOUNDARIES, CLIMATES, HIT_ORDER as CLIMATE_HIT, RENDER_ORDER as CLIMATE_RENDER } from '../china-climate/climate';
+import { AGRICULTURE_LEGEND, AGRICULTURE_LINES, AGRICULTURE_ZONES } from './agriculture';
 import { REAL_AGR, REAL_BASIN, REAL_CLIMATE, REAL_REGION3, REAL_REGION6 } from './real-data';
 import type { MapPosition } from '../shared/mapLayers';
 
@@ -15,6 +16,7 @@ export type Zone = {
   ring?: [number, number][];     // 单环(手绘近似)
   rings?: [number, number][][];  // 多环(真实矢量数据, 每环一个外环)
   labelAt: [number, number];
+  offshore?: boolean;
   facts?: string;                // 速查说明
 };
 
@@ -22,7 +24,9 @@ export type Line = {
   id: string;
   name?: string;
   pts: [number, number][];
-  dash?: boolean;                // 虚线(等值线)
+  dash?: boolean;
+  rail?: RailCategory;
+  facts?: string;                // 虚线(等值线)
   labelAt?: [number, number];
 };
 
@@ -33,7 +37,8 @@ export type ThematicLayer = {
   category: Category;            // 自然 / 人文
   title: string;
   kind: 'choropleth' | 'annotation';
-  image?: string;
+  image: string;
+  originalImage?: string;
   source?: string;                // 数据来源说明(显示在图上)
   intro: string;
   zones?: Zone[];
@@ -68,20 +73,30 @@ function zoneHit(zones: Zone[], order: string[], lon: number, lat: number): stri
  * ===================================================================== */
 const nationalRing: Zone['ring'] = [[69, 14], [139, 14], [139, 57], [69, 57]];
 
+const firstStep: MapPosition[] = [[73, 36.8], [77, 36.2], [82, 36], [87, 36.2],
+  [93, 36.6], [97.5, 38.6], [100.4, 38.2], [103.5, 37.3], [103.3, 34.3],
+  [102.4, 32.3], [101.6, 30.7], [100.2, 28.6], [99.4, 26.4]];
+const thirdStep: MapPosition[] = [[121.6, 54], [123.2, 50.7], [123, 47.7], [122.5, 45.4],
+  [120.2, 42], [117.3, 40.8], [114.5, 39.7], [113.9, 37.5], [113.1, 35.3],
+  [111.5, 33.1], [110.2, 31.7], [110, 30.2], [110.5, 28.4], [110.6, 26.4],
+  [109, 24.5], [107, 22], [106, 19]];
+
 export const RELIEF_ZONES: Zone[] = [
   { id: 'third', name: '第三级阶梯', color: '#7CB45B', value: '大部分<500m', labelAt: [117, 33],
-    ring: [[124, 52], [121, 50], [118, 46], [115, 42], [113, 38], [110, 34], [108, 31], [106, 28], [104, 26], [103, 24], [103, 21], [105, 18], [109, 17], [135, 17], [135, 53], [124, 52]],
+    ring: [...thirdStep, [138, 14], [138, 55]],
     facts: '东部以平原和丘陵为主:东北平原、华北平原、长江中下游平原、东南丘陵等,海拔多在500米以下。' },
   { id: 'second', name: '第二级阶梯', color: '#E4C267', value: '1000~2000m', labelAt: [88, 42],
     ring: nationalRing,
     facts: '以高原和盆地为主:内蒙古高原、黄土高原、云贵高原、四川盆地、塔里木盆地、准噶尔盆地等,海拔多在1000~2000米。' },
   { id: 'first', name: '第一级阶梯', color: '#C8895A', value: '>4000m', labelAt: [89, 33],
-    ring: [[75, 37], [80, 36.5], [85, 36], [90, 36], [95, 36.5], [100, 37.5], [103, 37], [103, 33], [102, 31], [101, 29.5], [100, 28.5], [97, 28], [95, 27.5], [93, 25], [88, 24.5], [83, 25], [79, 28], [76, 33], [75, 37]],
+    ring: [...firstStep, [94, 23], [72, 23]],
     facts: '青藏高原海拔最高,平均在4000米以上,被称为"世界屋脊",雪山连绵、冰川广布。' },
 ];
 export const RELIEF_LINES: Line[] = [
-  { id: 'step2', name: '昆仑山—祁连山—横断山', pts: [[75, 37], [80, 36.5], [85, 36], [90, 36], [95, 36.5], [100, 37.5], [103, 37], [103, 33], [102, 31], [101, 29.5], [100, 28.5], [99, 27.5]], labelAt: [93, 38.5] },
-  { id: 'step3', name: '大兴安岭—太行山—巫山—雪峰山', pts: [[124, 52], [121, 50], [118, 46], [115, 42], [113, 38], [110, 34], [108, 31], [106, 28], [104, 26], [103, 24]], labelAt: [117, 40] },
+  { id: 'step2', name: '昆仑山—祁连山—横断山', pts: firstStep, labelAt: [92, 38.5], dash: true,
+    facts: '青藏高原向塔里木盆地、河西走廊及四川盆地过渡。跨阶梯的河流落差大。' },
+  { id: 'step3', name: '大兴安岭—太行山—巫山—雪峰山', pts: thirdStep, labelAt: [115.1, 40.1], dash: true,
+    facts: '第二级阶梯的高原、盆地在此向东部平原和丘陵过渡。' },
 ];
 // 命中顺序:必须从【最具体】到【最宽泛】。第二级阶梯的多边形把青藏高原也包了进去,
 // 若它排在前面,第一级阶梯永远点不到。
@@ -129,6 +144,7 @@ const PRECIP_ORDER = ['humid-ne', 'humid', 'semi-humid', 'semi-arid', 'arid'];
  * ===================================================================== */
 export type TempPreset = {
   id: 'jan' | 'jul';
+  image: string;
   name: string;
   zones: Zone[];
   lines: Line[];
@@ -139,8 +155,8 @@ export type TempPreset = {
 };
 export const TEMP_PRESETS: TempPreset[] = [
   {
-    id: 'jan', name: '1月', intro: '1月我国南北温差大,大致以秦岭—淮河一线(0℃等温线)为界:以北1月均温在0℃以下,以南在0℃以上。',
-    order: ['cold', 'warm'], hitOrder: ['cold', 'warm'],
+    id: 'jan', image: 'content/geography/thematic-maps/images/temp-jan.webp', name: '1月', intro: '1月我国南北温差大,大致以秦岭—淮河一线(0℃等温线)为界:以北1月均温在0℃以下,以南在0℃以上。',
+    order: ['cold', 'warm'], hitOrder: ['warm', 'cold'],
     zones: [
       { id: 'cold', name: '1月均温<0℃', color: '#8FB8DE', value: '<0℃', labelAt: [114, 42],
         ring: nationalRing,
@@ -156,7 +172,7 @@ export const TEMP_PRESETS: TempPreset[] = [
     legend: [{ color: '#8FB8DE', label: '1月<0℃' }, { color: '#E9A06B', label: '1月>0℃' }],
   },
   {
-    id: 'jul', name: '7月', intro: '7月我国除青藏高原等少数高山地区外,普遍高温,南北温差小;青藏高原因地势高,气温显著偏低。',
+    id: 'jul', image: 'content/geography/thematic-maps/images/temp-jul.webp', name: '7月', intro: '7月我国除青藏高原等少数高山地区外,普遍高温,南北温差小;青藏高原因地势高,气温显著偏低。',
     order: ['hot', 'cool'], hitOrder: ['cool', 'hot'],
     zones: [
       { id: 'hot', name: '7月均温>20℃', color: '#E08A4B', value: '>20℃', labelAt: [115, 38],
@@ -265,34 +281,42 @@ const TEMPZONE_ORDER = ['tropic', 'highland', 'subtropical', 'coldtemp', 'warmte
  * 七、地形区分布(自然): 四大高原 / 四大盆地 / 三大平原 / 主要丘陵
  * ===================================================================== */
 export const TERRAIN_ZONES: Zone[] = [
-  { id: 'ne-plain', name: '东北平原', color: '#A8D08D', value: '面积最大平原', labelAt: [125, 45],
-    ring: [[121, 48], [125, 47], [128, 46], [130, 45], [131, 43], [130, 41], [127, 40], [123, 41], [121, 43], [120, 45], [121, 48]], facts: '我国面积最大的平原,黑土广布,主要种植春小麦、玉米、大豆、甜菜等。' },
-  { id: 'nc-plain', name: '华北平原', color: '#C5E1A5', value: '黄淮海平原', labelAt: [115, 37],
-    ring: [[113, 36], [116, 37], [119, 37], [121, 37], [122, 35], [120, 34], [117, 34], [115, 34], [113, 35], [113, 36]], facts: '由黄河、淮河、海河冲积而成,又称黄淮海平原,主要种植冬小麦、棉花。' },
-  { id: 'lj-plain', name: '长江中下游平原', color: '#B9DCA0', value: '鱼米之乡', labelAt: [113, 30],
-    ring: [[112, 31], [115, 31], [118, 31], [121, 31], [121, 29], [118, 29], [115, 29], [112, 30], [112, 31]], facts: '我国著名的"鱼米之乡",河网密布,主要种植水稻,渔业发达。' },
-  { id: 'sc-basin', name: '四川盆地', color: '#E4C267', value: '紫色盆地', labelAt: [105, 30],
-    ring: [[104, 31], [106, 31], [108, 31], [108, 30], [107, 29], [105, 29], [104, 30], [104, 31]], facts: '因多紫色土壤又称"紫色盆地",气候湿润,水热充足,物产丰富。' },
-  { id: 'tl-basin', name: '塔里木盆地', color: '#D8A44B', value: '我国最大盆地', labelAt: [84, 39],
+  { id: 'ne-plain', name: '东北平原', color: '#9ac783', value: '多低于200米 · 松嫩、三江、辽河平原', labelAt: [125, 45.3],
+    ring: [[122.2, 49], [125, 49.3], [127.8, 47.6], [130.2, 47.1], [132.2, 48.3], [135.2, 48.4], [134.2, 46.2], [131, 45.5], [129, 46.1], [127.2, 44.6], [125.7, 43.1], [123.8, 42.4], [122.8, 40.6], [121.2, 40.5], [121.3, 42.3], [122, 44.2], [123, 46]], facts: '我国面积最大的平原,黑土广布,主要种植春小麦、玉米、大豆、甜菜等。' },
+  { id: 'nc-plain', name: '华北平原', color: '#9ac783', value: '多低于50米 · 黄淮海平原', labelAt: [116.6, 37.4],
+    ring: [[115.8, 40.5], [117.4, 40.2], [119.6, 39.7], [119.4, 38.5], [118.2, 37.9], [118.9, 36.6], [120.3, 35.3], [120.5, 33.2], [117.9, 33], [115.3, 33.1], [113.6, 33.7], [113.2, 34.8], [114, 36.5], [114.4, 38.4]], facts: '由黄河、淮河、海河冲积而成,又称黄淮海平原,主要种植冬小麦、棉花。' },
+  { id: 'lj-plain', name: '长江中下游平原', color: '#9ac783', value: '多低于50米 · 江汉平原至长江三角洲', labelAt: [115.6, 30.2],
+    ring: [[111.3, 30.6], [112.6, 31.3], [113.7, 30.9], [115.3, 29.8], [116.6, 30.2], [118.1, 31.3], [119.2, 32.6], [122.3, 32.4], [122.6, 30.5], [120.1, 30.1], [118.5, 30.5], [116.4, 29], [115.2, 29], [114.2, 29.7], [113.1, 28.4], [111.6, 28.5], [111.8, 29.6]], facts: '我国著名的"鱼米之乡",河网密布,主要种植水稻,渔业发达。' },
+  { id: 'sc-basin', name: '四川盆地', color: '#d2a553', value: '盆底约250–750米 · 紫色盆地', labelAt: [105.3, 30.4],
+    ring: [[102.7, 30], [103.3, 31.4], [105.4, 32.3], [107.7, 32.4], [108.8, 31.2], [108.4, 30], [106.8, 28.6], [104.6, 28.3], [103.6, 29]], facts: '因多紫色土壤又称"紫色盆地",气候湿润,水热充足,物产丰富。' },
+  { id: 'tl-basin', name: '塔里木盆地', color: '#d2a553', value: '盆底约800–1300米 · 我国最大盆地', labelAt: [84, 39],
     ring: [[75.5, 39.5], [79, 40.5], [83, 41], [87, 41], [90, 40.5], [90, 37], [86, 37], [82, 37], [78, 37.5], [75.5, 38.5]], facts: '我国面积最大的盆地,深居内陆,气候干旱,分布我国最大的沙漠—塔克拉玛干沙漠。' },
-  { id: 'zg-basin', name: '准噶尔盆地', color: '#E0C879', value: '纬度最高盆地', labelAt: [85, 45],
+  { id: 'zg-basin', name: '准噶尔盆地', color: '#d2a553', value: '盆底多为500–1000米', labelAt: [85, 45],
     ring: [[81, 45], [85, 46], [89, 46], [90, 44], [86, 44], [82, 44], [81, 45]], facts: '位于新疆北部,是我国纬度最高的盆地,大部分为固定半固定沙丘。' },
-  { id: 'cd-basin', name: '柴达木盆地', color: '#D6B87A', value: '海拔最高盆地', labelAt: [95, 37],
+  { id: 'cd-basin', name: '柴达木盆地', color: '#d2a553', value: '约2600–3000米 · 高原内陆盆地', labelAt: [95, 37],
     ring: [[91, 36.5], [94, 37], [97, 37], [98, 36], [96, 35.5], [93, 35.5], [91, 36], [91, 36.5]], facts: '位于青海省西北部,是我国地势最高的内陆盆地,矿产资源丰富,被称为"聚宝盆"。' },
-  { id: 'nm-highland', name: '内蒙古高原', color: '#E8C98A', value: '地势平坦开阔', labelAt: [110, 43],
-    ring: [[106, 42], [110, 43], [115, 43], [119, 42], [119, 40], [115, 40], [110, 40], [106, 41], [106, 42]], facts: '我国第二大高原,地势平坦开阔,东部草原广布,西部多为荒漠。' },
-  { id: 'hs-highland', name: '黄土高原', color: '#D9A05B', value: '水土流失严重', labelAt: [109, 37],
-    ring: [[107, 37], [110, 37], [113, 37], [113, 35], [110, 35], [107, 35], [107, 37]], facts: '世界上黄土分布最广的地区,土质疏松、水土流失严重,沟壑纵横。' },
-  { id: 'yg-highland', name: '云贵高原', color: '#CFA86E', value: '喀斯特地貌', labelAt: [104, 25],
-    ring: [[101, 27], [104, 27], [106, 27], [107, 25], [107, 23], [104, 23], [102, 24], [101, 25], [101, 27]], facts: '地形崎岖,石灰岩广布,喀斯特地貌典型,多溶洞、峰林。' },
-  { id: 'qz-highland', name: '青藏高原', color: '#BA9D6B', value: '世界屋脊', labelAt: [88, 33],
-    ring: [[75, 37], [80, 36.5], [85, 36], [90, 36], [95, 36.5], [100, 37.5], [103, 37], [103, 33], [102, 31], [101, 29.5], [100, 28.5], [97, 28], [95, 27.5], [93, 25], [88, 24.5], [83, 25], [79, 28], [76, 33], [75, 37]], facts: '我国最大、世界上海拔最高的高原,被称为"世界屋脊",雪山连绵、冰川广布。' },
-  { id: 'se-hill', name: '东南丘陵', color: '#B8D9A8', value: '江南丘陵等', labelAt: [114, 27],
-    ring: [[110, 28], [114, 28], [118, 28], [120, 27], [120, 25], [117, 24], [113, 24], [110, 25], [110, 27], [110, 28]], facts: '包括江南丘陵、两广丘陵、浙闽丘陵,红壤广布,丘陵起伏,适宜茶、柑橘等。' },
-  { id: 'sd-hill', name: '山东丘陵', color: '#BFD9AC', value: '泰山等', labelAt: [120, 36.5],
+  { id: 'nm-highland', name: '内蒙古高原', color: '#c78457', value: '多为1000–1500米 · 高原开阔', labelAt: [109.5, 42.5],
+    ring: [[98, 41.5], [104, 42.2], [108, 44.6], [112, 46], [119, 47.3], [121, 44.3], [119, 41.2], [116, 40.9], [112, 40.4], [108, 39.9], [104, 39.3], [100, 40.2]], facts: '我国第二大高原,地势平坦开阔,东部草原广布,西部多为荒漠。' },
+  { id: 'hs-highland', name: '黄土高原', color: '#c78457', value: '多为1000–2000米 · 黄土沟壑', labelAt: [109, 37],
+    ring: [[103.5, 35], [105.9, 36.2], [106.5, 37.8], [108.7, 39.3], [112.3, 40.1], [114.2, 39.6], [113.5, 37.2], [112.8, 35.2], [110.8, 34.4], [107.5, 34.7], [105.2, 34.2]], facts: '世界上黄土分布最广的地区,土质疏松、水土流失严重,沟壑纵横。' },
+  { id: 'yg-highland', name: '云贵高原', color: '#c78457', value: '多为1000–2000米 · 喀斯特', labelAt: [104, 25],
+    ring: [[100.4, 24], [101.3, 26.7], [103, 28.5], [105, 28.5], [106.5, 28.8], [108.8, 28.5], [109.9, 27], [108.1, 25.5], [106.8, 24.6], [104.7, 23], [102.6, 23.2]], facts: '地形崎岖,石灰岩广布,喀斯特地貌典型,多溶洞、峰林。' },
+  { id: 'qz-highland', name: '青藏高原', color: '#a97162', value: '平均4000米以上 · 世界屋脊', labelAt: [88, 33],
+    ring: [...firstStep, [94, 23], [72, 23]], facts: '我国最大、世界上海拔最高的高原,被称为"世界屋脊",雪山连绵、冰川广布。' },
+  { id: 'se-hill', name: '东南丘陵', color: '#b5bf75', value: '多为500米以下 · 江南、两广、浙闽丘陵', labelAt: [115, 26.1],
+    ring: [[109.8, 27.4], [111.2, 28.4], [114.1, 28.9], [116.8, 30.2], [119.6, 30.1], [121, 28.4], [120.1, 26.1], [117.4, 24.1], [114.8, 23.8], [113.1, 24.2], [111.9, 23.5], [110, 24.4]], facts: '包括江南丘陵、两广丘陵、浙闽丘陵,红壤广布,丘陵起伏,适宜茶、柑橘等。' },
+  { id: 'sd-hill', name: '山东丘陵', color: '#b5bf75', value: '低山丘陵 · 泰山、崂山', labelAt: [120, 36.5],
     ring: [[119, 36], [121, 36.5], [122, 36], [121, 35.5], [119, 35.5], [119, 36]], facts: '位于山东省东部,以泰山、崂山等为主,丘陵广布。' },
-  { id: 'ld-hill', name: '辽东丘陵', color: '#BFD9AC', value: '辽东半岛', labelAt: [122.5, 40],
+  { id: 'ld-hill', name: '辽东丘陵', color: '#b5bf75', value: '低山丘陵 · 辽东半岛', labelAt: [122.5, 40],
     ring: [[121, 39.5], [123, 40], [124, 39], [123, 38.5], [121, 39], [121, 39.5]], facts: '位于辽宁省南部,辽东半岛上,地势起伏。' },
+];
+
+export const TERRAIN_LEGEND = [
+  { color: '#a97162', label: '高原 · 4000 米以上' },
+  { color: '#c78457', label: '其他主要高原' },
+  { color: '#d2a553', label: '盆地' },
+  { color: '#9ac783', label: '平原' },
+  { color: '#b5bf75', label: '丘陵' },
 ];
 
 /* =====================================================================
@@ -334,26 +358,8 @@ export const ETHNIC_ZONES: Zone[] = [
 ];
 
 /* =====================================================================
- * 十二、农业分布(人文): 东部种植业 / 西部牧业 / 林业 / 渔业
+ * 十二、铁路干线(人文): 高速铁路与普通铁路
  * ===================================================================== */
-export const AGRICULTURE_ZONES: Zone[] = [
-  { id: 'fish', name: '渔业', color: '#7FB8D9', value: '东南沿海/水乡', labelAt: [120, 24],
-    ring: [[110, 22], [114, 22], [118, 22], [121, 22], [121, 20], [117, 19], [113, 19], [110, 20], [110, 22]], facts: '东部沿海地区渔业发达,长江中下游地区淡水渔业也很发达。' },
-  { id: 'forestry', name: '林业', color: '#4C9A5A', value: '主要分布山区', labelAt: [128, 45],
-    ring: [[121, 50], [127, 49], [131, 46], [132, 43], [130, 41], [126, 42], [123, 44], [121, 47], [121, 50]], facts: '主要分布在东北、西南等山区,是我国森林资源主要分布区。' },
-  { id: 'animal', name: '牧业及农牧过渡区', color: '#C5D96E', value: '西部草原及高原', labelAt: [97, 43],
-    ring: nationalRing, facts: '主要分布在内蒙古、新疆、青藏等西部草原地区,是我国重要牧区。' },
-  { id: 'paddy', name: '水田种植业', color: '#8FB8DE', value: '南方水稻', labelAt: [113, 28],
-    ring: [[101, 31.5], [103, 33], [106, 33.4], [109, 33.4], [112, 33], [115, 33.2], [118, 33], [121, 32.6], [124, 32], [124, 23], [121, 23.2], [118, 23.4], [115, 23.2], [112, 23], [110, 22.8], [107, 23.4], [104, 23], [101, 23], [98, 23.2], [96, 22.2], [96.5, 27], [98, 30], [101, 31.5]], facts: '南方地区以水田为主,主要种植水稻、油菜等,一年两熟至三熟。' },
-  { id: 'dryland', name: '旱地种植业', color: '#E4C267', value: '北方小麦', labelAt: [116, 38],
-    ring: [[102, 33], [109, 33.4], [115, 33.2], [123, 32], [137, 32], [137, 55], [118, 55], [113, 44], [110, 41], [107, 39], [104, 37]], facts: '北方地区以旱地为主,主要种植小麦、玉米、大豆等,一年一熟或两年三熟。' },
-];
-
-/* =====================================================================
- * 十三、铁路干线(人文): 主要铁路
- * ===================================================================== */
-const AGRICULTURE_ORDER = ['animal', 'dryland', 'paddy', 'forestry', 'fish'];
-
 export const RAILWAY_HUBS: Record<string, MapPosition> = {
   北京: [116.41, 39.9], 天津: [117.2, 39.13], 沈阳: [123.43, 41.81], 哈尔滨: [126.63, 45.75],
   济南: [117, 36.67], 徐州: [117.19, 34.26], 南京: [118.79, 32.06], 上海: [121.47, 31.23],
@@ -367,7 +373,9 @@ export const RAILWAY_HUBS: Record<string, MapPosition> = {
 const railway = (id: string, name: string, labelAt: MapPosition, stops: (MapPosition | string)[]): Line => ({
   id, name, labelAt, pts: stops.map((stop) => typeof stop === 'string' ? RAILWAY_HUBS[stop] : stop),
 });
-export const RAILWAY_LINES = [
+export type RailCategory = 'high-speed' | 'conventional';
+
+const conventionalRailways = [
   railway('jingguang', '京广线', [114, 32], ['北京', [115.48, 38.87], [114.48, 38.04], [114.49, 36.61], '郑州', [114.06, 32.13], '武汉', '长沙', [112.57, 26.89], [113.6, 24.81], '广州']),
   railway('jinghu', '京沪线', [118, 35], ['北京', '天津', [116.36, 37.45], '济南', '徐州', [117.39, 32.92], '南京', [119.95, 31.81], [120.59, 31.3], '上海']),
   railway('longhai', '陇海线', [109, 35], ['兰州', [105.72, 34.59], [107.15, 34.37], '西安', [112.45, 34.62], '郑州', '徐州', '连云港']),
@@ -378,8 +386,37 @@ export const RAILWAY_LINES = [
   railway('lanxin', '兰新线', [95, 40.5], ['兰州', [102.64, 37.93], [100.46, 38.94], [98.27, 39.8], [95.78, 40.52], [93.51, 42.82], [89.19, 42.94], '乌鲁木齐', [85.04, 44.32], [82.56, 45.17]]),
   railway('qingzang', '青藏铁路', [92, 33.5], [[101.78, 36.62], [99.04, 37.29], [97.37, 37.37], [94.9, 36.4], [94.95, 35.19], [92.47, 33.73], [91.98, 31.45], '拉萨']),
   railway('chengkun', '成昆铁路', [101.6, 27.8], ['成都', [103.83, 30.05], [103.47, 29.26], [102.27, 27.9], [101.72, 26.59], [101.87, 25.7], '昆明']),
+  railway('jingjiu', '京九线', [116, 30.7], ['北京', [115.95, 36.46], [115.46, 35.24], [115.65, 34.4], [115.81, 32.89], [115.01, 30.19], '南昌', [114.93, 25.83], [114.42, 23.11], [114.06, 22.54], [114.17, 22.31]]),
+  railway('jiaoliu', '焦柳线', [110.4, 29.2], [[113.24, 35.24], [112.45, 34.64], [112.53, 32.99], [112.14, 32.04], [111.3, 30.7], [110.48, 29.13], [110.0, 27.55], [109.74, 26.57], [109.4, 24.31]]),
+  railway('baocheng', '宝成线', [106.1, 32.5], [[107.15, 34.37], [106.52, 33.91], [106.16, 33.34], [105.84, 32.43], [104.74, 31.47], '成都']),
   railway('chengyu', '成渝铁路', [105, 30.4], ['成都', [104.55, 30.4], [105.05, 29.59], [105.59, 29.4], [106.26, 29.29], '重庆']),
 ];
+
+const highSpeedRailways = [
+  railway('hs-jinghu', '京沪高铁', [118, 36.4], [[116.38, 39.86], [117.06, 39.05], [116.91, 36.67], [117.3, 34.28], [117.38, 32.87], [118.8, 31.97], [120.62, 31.38], [121.33, 31.19]]),
+  railway('hs-jingguang', '京广高铁', [114.8, 32.8], [[116.32, 39.89], [114.48, 38.01], [114.56, 36.58], [113.78, 34.76], [114.09, 32.12], [114.42, 30.61], [113.06, 28.15], [113.27, 26.87], [113.55, 24.75], [113.27, 22.99]]),
+  railway('hs-hukun', '沪昆高铁', [110, 27.2], [[121.33, 31.19], [120.3, 30.29], [120.08, 29.32], [117.94, 28.45], [115.8, 28.63], [113.06, 28.15], [110.0, 27.52], [108.18, 27.02], [106.66, 26.62], [104.3, 25.71], [102.86, 24.88]]),
+  railway('hs-lanxin', '兰新高铁', [95.7, 41.2], [[103.72, 36.07], [101.82, 36.62], [101.62, 37.37], [100.42, 38.95], [98.29, 39.72], [95.77, 40.55], [93.51, 42.85], [89.19, 42.92], [87.53, 43.86]]),
+  railway('hs-jingha', '京哈高铁', [119.8, 42.6], [[116.51, 39.94], [117.81, 40.93], [119.6, 41.39], [120.4, 41.59], [123.43, 41.82], [124.11, 42.8], [125.25, 43.94], [126.58, 45.7]]),
+  railway('hs-hada', '哈大高铁', [125.5, 44.7], [[126.58, 45.7], [125.25, 43.94], [124.11, 42.8], [123.43, 41.82], [122.98, 41.1], [122.35, 40.66], [121.43, 39.63], [121.61, 39.02]]),
+  { ...railway('hs-yangzi', '沪汉蓉通道（既有）', [107.3, 30.1], [[121.33, 31.19], [118.8, 31.97], [117.28, 31.79], [114.42, 30.61], [112.24, 30.31], [111.36, 30.67], [109.48, 30.28], [106.55, 29.61], [105.57, 30.51], [104.14, 30.63]]),
+    facts: '既有沿江快速铁路由多条线路组成，各段速度等级不同。' },
+  railway('hs-hefu', '合福高铁（京福通道）', [118, 27], [[117.28, 31.79], [117.52, 30.66], [118.21, 29.79], [118.19, 28.62], [118.01, 27.76], [118.18, 26.66], [119.32, 26.12]]),
+  railway('hs-xicheng', '西成高铁', [105, 33.6], [[108.94, 34.38], [108.27, 33.54], [107.03, 33.08], [105.82, 32.43], [104.73, 31.45], [104.14, 30.63]]),
+];
+
+export const RAILWAY_LINES: Line[] = [
+  ...conventionalRailways.map((line): Line => ({ ...line, rail: 'conventional' })),
+  ...highSpeedRailways.map((line): Line => ({ ...line, rail: 'high-speed' })),
+];
+
+export const RAILWAY_FILTERS = [
+  { id: 'all', label: '全部' },
+  { id: 'high-speed', label: '高速铁路', color: '#be4d3a' },
+  { id: 'conventional', label: '普通铁路', color: '#244e69' },
+] as const;
+
+const atlasImage = (file: string) => `content/geography/thematic-maps/images/${file}`;
 
 /* =====================================================================
  * 图层集合
@@ -387,8 +424,8 @@ export const RAILWAY_LINES = [
 export const LAYERS: Record<string, ThematicLayer> = {
   relief: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'relief', category: 'natural', title: '地势地形', kind: 'choropleth',
-    intro: '我国地势西高东低,呈三级阶梯状分布。点击地图查看各级阶梯的海拔与地形。',
+    id: 'relief', category: 'natural', title: '地势地形', kind: 'choropleth', image: atlasImage('relief.webp'),
+    intro: '我国地势西高东低,呈三级阶梯状分布。点击阶梯、分界线或主要地形区查看海拔与地貌。',
     zones: [RELIEF_ZONES[1], RELIEF_ZONES[0], RELIEF_ZONES[2]], lines: RELIEF_LINES,
     legend: [
       { color: '#C8895A', label: '第一级阶梯 >4000m' },
@@ -399,7 +436,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   precip: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'precip', category: 'natural', title: '年降水量', kind: 'choropleth',
+    id: 'precip', category: 'natural', title: '年降水量', kind: 'choropleth', image: atlasImage('precip.webp'),
     intro: '我国降水由东南沿海向西北内陆递减。点击地图查看所在干湿区的年降水量范围。',
     zones: PRECIP_ZONES, lines: PRECIP_LINES,
     legend: [
@@ -412,15 +449,15 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   temp: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'temp', category: 'natural', title: '气温', kind: 'choropleth',
+    id: 'temp', category: 'natural', title: '气温', kind: 'choropleth', image: TEMP_PRESETS[0].image,
     intro: '点击地图查看当地 1月/7月 均温区间;1月南北温差大,7月全国普遍高温。',
     zones: TEMP_PRESETS[0].zones, lines: TEMP_PRESETS[0].lines,
     legend: TEMP_PRESETS[0].legend,
-    hit: (lon, lat) => zoneHit(TEMP_PRESETS[0].zones, TEMP_PRESETS[0].order, lon, lat),
+    hit: (lon, lat) => tempHit(lon, lat, 'jan'),
   },
   tempzone: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'tempzone', category: 'natural', title: '温度带', kind: 'choropleth',
+    id: 'tempzone', category: 'natural', title: '温度带', kind: 'choropleth', image: atlasImage('tempzone.webp'),
     intro: '我国划分寒温带、中温带、暖温带、亚热带、热带及高原温度带。点击地图查看当地温度带。',
     zones: TEMPZONE_ZONES,
     legend: [
@@ -436,7 +473,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   terrain: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
     id: 'terrain', category: 'natural', title: '地形区', kind: 'annotation', image: 'content/geography/thematic-maps/images/terrain.jpg',
-    intro: '主要高原、盆地、平原和丘陵。', zones: TERRAIN_ZONES, legend: [],
+    intro: '主要高原、盆地、平原和丘陵。', zones: TERRAIN_ZONES, lines: RELIEF_LINES, legend: TERRAIN_LEGEND,
     hit: (lon, lat) => zoneHit(TERRAIN_ZONES, TERRAIN_ZONES.map(({ id }) => id).reverse(), lon, lat),
   },
   rivers: {
@@ -446,13 +483,13 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   mountains: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'mountains', category: 'natural', title: '山脉分布', kind: 'annotation',
+    id: 'mountains', category: 'natural', title: '山脉分布', kind: 'annotation', image: atlasImage('mountains.webp'),
     intro: '我国主要山脉多呈东西向、东北—西南向延伸。点击山脉走向线查看名称。',
     lines: MOUNTAIN_LINES, legend: [], hit: () => null, hitLines: true,
   },
   climate: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'climate', category: 'natural', title: '气候类型', kind: 'choropleth',
+    id: 'climate', category: 'natural', title: '气候类型', kind: 'choropleth', image: atlasImage('climate.webp'),
     intro: '我国气候类型多样:温带大陆性、温带季风、亚热带季风、热带季风、高原山地气候。点击地图查看气候类型。',
     zones: CLIMATES, lines: CLIMATE_BOUNDARIES,
     legend: [
@@ -469,7 +506,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   population: {
     source: "依据初中地理教材(人教版)绘制",
-    id: 'population', category: 'human', title: '人口密度', kind: 'choropleth',
+    id: 'population', category: 'human', title: '人口密度', kind: 'choropleth', image: atlasImage('population.webp'),
     intro: '胡焕庸线(黑河—腾冲)以东集中了我国约94%的人口。点击地图查看人口疏密。',
     zones: POPULATION_ZONES, lines: POPULATION_LINES,
     legend: [
@@ -487,7 +524,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   basin: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
-    id: 'basin', category: 'natural', title: '流域水系', kind: 'choropleth',
+    id: 'basin', category: 'natural', title: '流域水系', kind: 'choropleth', image: atlasImage('basin.webp'),
     intro: '我国划分为九大流域片(松辽河、海河、黄河、淮河、长江、珠江、东南诸河、西南诸河、内陆河)。点击查看流域。',
     zones: REAL_BASIN,
     legend: REAL_BASIN.map((z) => ({ color: z.color, label: z.name })),
@@ -495,7 +532,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   climreg: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
-    id: 'climreg', category: 'natural', title: '气候区划', kind: 'choropleth',
+    id: 'climreg', category: 'natural', title: '气候区划', kind: 'choropleth', image: atlasImage('climreg.webp'),
     intro: '中国气候区划:按温度带与干湿状况划分(北温带、中温带、南温带、北/中/南亚热带、中热带及高原气候区)。点击查看气候带。',
     zones: REAL_CLIMATE,
     legend: REAL_CLIMATE.map((z) => ({ color: z.color, label: z.name })),
@@ -503,7 +540,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   agrzones: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
-    id: 'agrzones', category: 'human', title: '农业区划', kind: 'choropleth',
+    id: 'agrzones', category: 'human', title: '农业区划', kind: 'choropleth', image: atlasImage('agrzones.webp'),
     intro: '我国划分为九大农业区(东北平原、北方干旱半干旱、黄淮海平原、黄土高原、长江中下游、四川盆地及周边、云贵高原、华南、青藏高原)。点击查看农业区。',
     zones: REAL_AGR,
     legend: REAL_AGR.map((z) => ({ color: z.color, label: z.name })),
@@ -511,7 +548,7 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   region6: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
-    id: 'region6', category: 'human', title: '六大区域', kind: 'choropleth',
+    id: 'region6', category: 'human', title: '六大区域', kind: 'choropleth', image: atlasImage('region6.webp'),
     intro: '中国划分为六大地理区域:东北、华北、西北、华东、西南、中南。点击查看区域。',
     zones: REAL_REGION6,
     legend: REAL_REGION6.map((z) => ({ color: z.color, label: z.name })),
@@ -519,23 +556,25 @@ export const LAYERS: Record<string, ThematicLayer> = {
   },
   region3: {
     source: "数据来源：中国科学院资源环境科学数据中心（www.resdc.cn）",
-    id: 'region3', category: 'human', title: '三大地带', kind: 'choropleth',
+    id: 'region3', category: 'human', title: '三大地带', kind: 'choropleth', image: atlasImage('region3.webp'),
     intro: '我国按经济发展水平划分为东部、中部、西部三大地带。点击查看地带。',
     zones: REAL_REGION3,
     legend: REAL_REGION3.map((z) => ({ color: z.color, label: z.name })),
     hit: (lon, lat) => zoneHit(REAL_REGION3, REAL_REGION3.map((z) => z.id), lon, lat),
   },
   agriculture: {
-    source: '矢量：教材示意。图谱：中国科学院资源环境科学数据中心。',
-    id: 'agriculture', category: 'human', title: '农业分布', kind: 'choropleth', image: 'content/geography/thematic-maps/images/agriculture.jpg',
-    intro: '主要农业生产类型示意。', zones: AGRICULTURE_ORDER.map((id) => AGRICULTURE_ZONES.find((zone) => zone.id === id)!),
-    legend: AGRICULTURE_ZONES.map(({ name, color }) => ({ label: name, color })),
-    hit: (lon, lat) => zoneHit(AGRICULTURE_ZONES, [...AGRICULTURE_ORDER].reverse(), lon, lat),
+    source: '矢量与高清图谱：教材示意。原版图谱：中国科学院资源环境科学数据中心。',
+    id: 'agriculture', category: 'human', title: '农业分布', kind: 'choropleth',
+    image: atlasImage('agriculture.webp'), originalImage: atlasImage('agriculture.jpg'),
+    intro: '东耕西牧、南稻北麦，以及主要林区和渔区。', zones: AGRICULTURE_ZONES, lines: AGRICULTURE_LINES,
+    legend: AGRICULTURE_LEGEND,
+    hit: (lon, lat) => zoneHit(AGRICULTURE_ZONES, AGRICULTURE_ZONES.map(({ id }) => id).reverse(), lon, lat),
   },
   railway: {
     source: '矢量：按铁路干线和枢纽概化。图谱：中国科学院资源环境科学数据中心。',
     id: 'railway', category: 'human', title: '铁路干线', kind: 'annotation', image: 'content/geography/thematic-maps/images/railway.jpg',
-    intro: '主要铁路干线及枢纽城市。', lines: RAILWAY_LINES, legend: [],
+    intro: '比较高速铁路、普通铁路及主要枢纽。', lines: RAILWAY_LINES,
+    legend: RAILWAY_FILTERS.flatMap((item) => 'color' in item ? [{ label: item.label, color: item.color }] : []),
     hit: () => null,
     hitLines: true,
   },

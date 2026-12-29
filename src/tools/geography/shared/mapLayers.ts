@@ -37,9 +37,9 @@ export function quizColors(selected: string, target: string, picked: string | nu
   return ['case', ['==', id, target], '#4abe87', ['==', id, picked], '#e26a69', '#eee9d7'];
 }
 
-export function addLayers(map: MapLibreMap, source: string, data: FeatureCollection, layers: LayerSpecification[]) {
-  map.addSource(source, { type: 'geojson', data });
-  for (const layer of layers) map.addLayer(layer);
+export function addLayers(map: MapLibreMap, source: string, data: FeatureCollection, layers: LayerSpecification[], before?: string) {
+  map.addSource(source, { type: 'geojson', data, tolerance: 0 });
+  for (const layer of layers) map.addLayer(layer, before);
 }
 
 export function nextIndex(size: number, previous: number) {

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { Point } from 'geojson';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import { provinceEntries as entries } from '../shared/provinceData';
-import { provinces } from '../shared/chinaMap';
+import { provinceBorders, provinces } from '../shared/chinaMap';
 import { MapQuizCard, MapWorkbench } from '../shared/MapWorkbench';
 import { addLabels, addLayers, collection, featureAt, nextIndex, quizColors, shape, visible } from '../shared/mapLayers';
 import type { Mode } from '../shared/mapLayers';
@@ -55,7 +55,9 @@ export function ChinaProvinces() {
   }} onMapReady={(ready) => {
     addLayers(ready, 'provinces', provinces, [
       { id: 'province-fill', source: 'provinces', type: 'fill', paint: { 'fill-color': '#cfe3c4', 'fill-opacity': 0.84 } },
-      { id: 'province-border', source: 'provinces', type: 'line', paint: { 'line-color': '#4d7967', 'line-width': 0.9 } },
+    ], 'china-boundaries');
+    addLayers(ready, 'province-edges', provinceBorders, [
+      { id: 'province-border', source: 'province-edges', type: 'line', paint: { 'line-color': '#4d7967', 'line-width': 0.9 } },
     ]);
     ready.addSource('province-label-points', { type: 'geojson', data: labelData });
     addLabels(ready, 'province-labels', 'province-label-points');

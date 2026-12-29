@@ -1,10 +1,9 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { feature } from 'topojson-client';
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import countryJson from '../../../../public/content/geography/world-countries/country-data.json?raw';
-import { worldTopology } from '../../../engines/worldTopology';
+import { chinaLand, offlineWorld } from '../../../engines/maplibre/offlineGeometry';
 import { FIRST_BOUNDARY_LAYER } from '../../../engines/maplibre/styles';
-import { chinaLand, largestPolygon } from '../shared/chinaMap';
+import { largestPolygon } from '../shared/chinaMap';
 import { MapQuizCard, MapWorkbench } from '../shared/MapWorkbench';
 import { collection, featureAt, nextIndex, quizColors } from '../shared/mapLayers';
 import type { Area, Mode } from '../shared/mapLayers';
@@ -12,6 +11,7 @@ import { useQuiz } from '../shared/useQuiz';
 
 interface CountryData { n: string; c: string; a2?: string; en?: string }
 const countryData = JSON.parse(countryJson) as Record<string, CountryData>;
+countryData['296'] = { n: '基里巴斯', c: '南塔拉瓦', a2: 'KI', en: 'Kiribati' };
 
 // UN M49 geographic regions, with Central America and the Caribbean grouped in North America.
 const continents = {
@@ -24,10 +24,7 @@ const continents = {
   南极洲: 'AQ',
 };
 const continentByCode = new Map(Object.entries(continents).flatMap(([label, codes]) => codes.split(' ').map((code) => [code, label] as const)));
-const countries = feature(worldTopology, worldTopology.objects.countries).features.filter((item) =>
-  !['156', '158'].includes(String(item.id)) && ['Polygon', 'MultiPolygon'].includes(item.geometry.type));
-
-const entries = [...countries, chinaLand].map((item) => {
+const entries = [...offlineWorld.countries.features, chinaLand].map((item) => {
   const properties = item.properties as { id?: string; name?: string } | null;
   const id = String(item.id ?? properties?.id ?? properties?.name);
   const existing = countryData[id];
@@ -103,7 +100,7 @@ export function WorldCountries() {
     if (mode === value) return;
     setMode(value); select(''); quiz.reset(); map?.flyTo(worldView);
   }} onMapReady={(ready) => {
-    ready.addSource('country-interaction', { type: 'geojson', data: geometry });
+    ready.addSource('country-interaction', { type: 'geojson', data: geometry, tolerance: 0 });
     ready.addLayer({ id: 'country-interaction', source: 'country-interaction', type: 'fill',
       paint: { 'fill-color': '#eee9d7', 'fill-opacity': 0.86 } }, FIRST_BOUNDARY_LAYER);
     setMap(ready);

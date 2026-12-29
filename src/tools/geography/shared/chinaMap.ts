@@ -1,17 +1,19 @@
-import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import type { FeatureCollection, MultiLineString, MultiPolygon, Polygon } from 'geojson';
 import polygonClipping from 'polygon-clipping';
 import type { MultiPolygon as ClipMultiPolygon, Pair, Polygon as ClipPolygon } from 'polygon-clipping';
-import provinceJson from '../../../../public/content/geography/china-provinces/map.json?raw';
-import chinaJson from '../../../../public/content/geography/world-countries/china-standard.json?raw';
+import provinceJson from '../../../../public/content/geography/china-provinces/province-vector.json?raw';
+import { chinaLand, offlineWorld } from '../../../engines/maplibre/offlineGeometry';
 import { collection, shape } from './mapLayers';
 import type { Area, MapPosition } from './mapLayers';
 
 type ProvinceProperties = { id: string; name: string };
-const provincialMap = JSON.parse(provinceJson) as FeatureCollection<Area, ProvinceProperties>;
-export const provinces = { ...provincialMap, features: provincialMap.features.filter(({ properties }) => properties.name) };
-const standard = JSON.parse(chinaJson) as FeatureCollection<MultiPolygon, { kind: string }>;
-export const chinaLand = standard.features.find(({ properties }) => properties.kind === 'land')!;
+export const { areas: provinces, borders: provinceBorders } = JSON.parse(provinceJson) as {
+  areas: FeatureCollection<Area, ProvinceProperties>;
+  borders: FeatureCollection<MultiLineString>;
+};
 const land = chinaLand.geometry.coordinates as ClipMultiPolygon;
+const coastalNeighbors = offlineWorld.countries.features.filter(({ id }) =>
+  ['104', '408', '410', '704'].includes(String(id))).map(({ geometry }) => geometry.coordinates as ClipMultiPolygon);
 
 function closeRing(ring: MapPosition[]) {
   const [first] = ring;
@@ -22,16 +24,20 @@ function closeRing(ring: MapPosition[]) {
 export interface TeachingZone {
   id: string; name: string; color: string; labelAt: MapPosition;
   ring?: MapPosition[]; rings?: MapPosition[][];
+  offshore?: boolean;
 }
 
 export function clippedZones(zones: TeachingZone[]) {
   // Preserve the original painter order while giving every visible area its own geometry.
-  const masks: ClipMultiPolygon[] = [];
+  const landMasks: ClipMultiPolygon[] = [];
+  const seaMasks: ClipMultiPolygon[] = [];
   const features = [];
   for (const zone of [...zones].reverse()) {
     const parts: ClipMultiPolygon = (zone.rings ?? (zone.ring ? [zone.ring] : [])).map((ring) => [closeRing(ring)]);
+    const masks = zone.offshore ? seaMasks : landMasks;
     const remainder = masks.length ? polygonClipping.difference(parts, ...masks) : parts;
-    const coordinates = polygonClipping.intersection(land, remainder);
+    const coordinates = zone.offshore ? polygonClipping.difference(remainder, land, ...coastalNeighbors)
+      : polygonClipping.intersection(land, remainder);
     if (coordinates.length) features.push(shape<MultiPolygon>('MultiPolygon', coordinates, { id: zone.id, color: zone.color, name: zone.name }));
     masks.push(parts);
   }
