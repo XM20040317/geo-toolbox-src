@@ -36,6 +36,8 @@ const defaultBasemaps: readonly BasemapOption[] = [
   { value: 'online-terrain-3d', label: '三维地形' },
 ];
 
+const hasContent = (node: ReactNode) => node != null && typeof node !== 'boolean';
+
 export function GeoWorkbenchShell({
   mode, onModeChange, basemapMode, onBasemapModeChange, basemapOptions,
   toolbar, sidePanel, bottomBar, legend, themeVariant, children,
@@ -109,7 +111,7 @@ export function GeoWorkbenchShell({
               ))}
             </div>
           )}
-          {!canvasOnly && toolbar != null && <div className="geo-workbench__panel geo-workbench__toolbar">{toolbar}</div>}
+          {!canvasOnly && hasContent(toolbar) && <div className="geo-workbench__panel geo-workbench__toolbar">{toolbar}</div>}
           <div className="geo-workbench__panel geo-workbench__controls geo-workbench__presentation"
             role="group" aria-label="课堂演示">
             {!canvasOnly && (
@@ -126,11 +128,11 @@ export function GeoWorkbenchShell({
             </button>
           </div>
         </div>
-        {!canvasOnly && sidePanel != null && <aside className="geo-workbench__panel geo-workbench__side">{sidePanel}</aside>}
-        {!canvasOnly && (legend != null || bottomBar != null) && (
+        {!canvasOnly && hasContent(sidePanel) && <aside className="geo-workbench__panel geo-workbench__side">{sidePanel}</aside>}
+        {!canvasOnly && (hasContent(legend) || hasContent(bottomBar)) && (
           <div className="geo-workbench__bottom">
-            {legend != null && <div className="geo-workbench__panel geo-workbench__legend">{legend}</div>}
-            {bottomBar != null && <div className="geo-workbench__panel geo-workbench__bottom-bar">{bottomBar}</div>}
+            {hasContent(legend) && <div className="geo-workbench__panel geo-workbench__legend">{legend}</div>}
+            {hasContent(bottomBar) && <div className="geo-workbench__panel geo-workbench__bottom-bar">{bottomBar}</div>}
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ import type { Ref } from 'react';
 import { disposeOverlay, globePin, greatCircleKm, placePin } from '../shared/globeOverlays';
 import { makeBeltLines, makePlateBoundaries, makePlateTint } from './earthTexture';
 import { PLATES, plateAt } from './plates';
-import { makeLabel } from './scene3d';
+import { makeLabel } from './globeLabel';
 import { boundaryKinds, landmarks, loadBoundaries, motionArrows, plateAnchors } from './pb2002';
 
 export function Globe3D({ globeRef, showBelts, showPlates, highlight, autoRotate, onPick, onLandmark }: {

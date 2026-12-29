@@ -50,7 +50,14 @@ function focusCountry(map: MapLibreMap | null, area: Area) {
     west = Math.min(west, nearLon); east = Math.max(east, nearLon);
     south = Math.min(south, lat); north = Math.max(north, lat);
   }
-  map.fitBounds([[west, south], [east, north]], { padding: 85, maxZoom: 7, duration: 950 });
+  const canvas = map.getContainer();
+  const panel = canvas.closest('.geo-workbench')?.querySelector<HTMLElement>('.geo-workbench__side');
+  const sidebarWidth = canvas.clientWidth > 768 ? panel?.offsetWidth ?? 0 : 0;
+  map.fitBounds([[west, south], [east, north]], {
+    padding: { top: 85, bottom: 85, left: 85, right: 85 + sidebarWidth },
+    maxZoom: 7,
+    duration: 950,
+  });
 }
 
 export function WorldCountries() {

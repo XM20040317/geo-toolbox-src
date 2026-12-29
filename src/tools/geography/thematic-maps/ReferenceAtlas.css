@@ -9,6 +9,7 @@
   position: absolute;
   inset: 0;
   padding: clamp(3rem, 9vh, 6rem) 1rem;
+  padding-bottom: clamp(4.25rem, 9vh, 6rem);
   cursor: grab;
   touch-action: none;
 }
@@ -32,7 +33,7 @@
 .atlas-reference__controls {
   position: absolute;
   left: 1rem;
-  bottom: 3.5rem;
+  bottom: 1rem;
   padding: .35rem .65rem;
   border-radius: .5rem;
   background: var(--paper, #f0eadc);

@@ -26,7 +26,7 @@
 .seismic-detail .geo-tool-telemetry { margin: 0 0 0.45rem; padding-bottom: 0.4rem; }
 .seismic-detail-desc { margin: 0.25rem 0 0; font-size: 0.88rem; line-height: 1.5; }
 .seismic-tabs { margin: 0.25rem 0 0.5rem; }
-.seismic-list { display: grid; gap: 0.3rem; max-height: 40vh; overflow: auto; padding-right: 0.15rem; }
+.seismic-list { display: grid; gap: 0.3rem; }
 .seismic-list-title { margin: 0.4rem 0.1rem 0.1rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; opacity: 0.68; }
 .geo-workbench__panel .seismic-list .seismic-item {
   display: flex;

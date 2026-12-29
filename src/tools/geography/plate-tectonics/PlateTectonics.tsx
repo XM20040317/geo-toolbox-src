@@ -56,6 +56,11 @@ export function PlateTectonics() {
   const [playing, setPlaying] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
   const [seaLevel, setSeaLevel] = useState(0.05);
+  const [slice, setSlice] = useState(0);
+  const [cutaway, setCutaway] = useState(true);
+  const [water, setWater] = useState(true);
+  const [activity, setActivity] = useState(true);
+  const [stress, setStress] = useState(true);
   const [showPlates, setShowPlates] = useState(true);
   const [focus, setFocus] = useState<string | null>(null);
   const [landmark, setLandmark] = useState<(typeof landmarks)[number] | null>(null);
@@ -137,10 +142,24 @@ export function PlateTectonics() {
       sidePanel={mode === 'practice' ? <QuizCard question={plateQuestion(round)} quiz={quiz}
         onNext={() => { setRound(round + 1); quiz.reset(); }} /> : view === 'motion' ? <>
         <h2 className="geo-tool-heading">{scene.name}</h2>
-        <ol className="geo-tool-stage-list">{scene.steps.map((item, i) =>
+        <ol className="geo-tool-stage-list pt-stage-list">{scene.steps.map((item, i) =>
           <li key={item.at} aria-current={i === step ? 'step' : undefined}>{item.text}</li>)}</ol>
         <dl className="geo-tool-facts"><dt>形成</dt><dd>{scene.landform}</dd><dt>实例</dt><dd>{scene.example}</dd></dl>
-        <p>{scene.principle}</p>
+        <p className="pt-principle">{scene.principle}</p>
+        <div className="geo-tool-controls" role="group" aria-label="剖面图层">
+          <ControlButton pressed={cutaway} onClick={() => setCutaway(!cutaway)}>地层剖面透视</ControlButton>
+          <ControlButton pressed={water} onClick={() => setWater(!water)}>海洋水体</ControlButton>
+          <ControlButton pressed={activity} onClick={() => setActivity(!activity)}>震源与岩浆</ControlButton>
+          <ControlButton pressed={stress} onClick={() => setStress(!stress)}>应力矢量</ControlButton>
+        </div>
+        {cutaway && <div className="pt-section-key geo-tool-key" aria-label="地质剖面图例">
+          <span><i className="geo-tool-swatch" style={{ background: '#b68e61' }} />岩石圈</span>
+          <span><i className="geo-tool-swatch" style={{ background: '#e17430' }} />软流层热流</span>
+          {sceneId === 'co-conv' && <span><i className="geo-tool-swatch" style={{ background: '#7c9da1' }} />俯冲板片</span>}
+          {activity && <span><i className="geo-tool-swatch" style={{ background: '#ef6256' }} />浅源</span>}
+          {activity && sceneId === 'co-conv' && <><span><i className="geo-tool-swatch" style={{ background: '#eca64b' }} />中源</span>
+            <span><i className="geo-tool-swatch" style={{ background: '#8d8edf' }} />深源</span></>}
+        </div>}
       </> : <>
         <h2 className="geo-tool-heading">板块分布</h2>
         <div className="geo-tool-controls">{PLATES.map(({ id, name }) =>
@@ -158,7 +177,7 @@ export function PlateTectonics() {
       legend={view === 'globe' ? <div className="geo-tool-controls" aria-label="板块边界图例">
         {Object.values(boundaryKinds).map(({ color, label }) =>
           <span key={label}><i className="geo-tool-swatch" style={{ background: color }} />{label}</span>)}
-      </div> : <span className="geo-tool-legend">{view === 'motion' ? '拖动旋转视角 · 滚轮或双指缩放' : '红线标示主要俯冲带'}</span>}
+      </div> : view === 'map' ? <span className="geo-tool-legend">红线标示主要俯冲带</span> : undefined}
       bottomBar={view === 'motion' ? <div className="geo-tool-controls">
         <ControlButton pressed={playing} onClick={() => {
           if (!playing && progress >= 1) seek(0);
@@ -172,12 +191,16 @@ export function PlateTectonics() {
         }}>{playing ? '回到起点' : '重播'}</ControlButton>
         <ControlRange label="演示进度" min={0} max={1} step={0.001} value={progress} text={Math.round(progress * 100) + '%'}
           onChange={(value) => { setPlaying(false); seek(value); }} />
-        <ControlRange label="海平面" min={-1.5} max={2.5} step={0.05} value={seaLevel} text={seaLevel.toFixed(2)} onChange={setSeaLevel} />
-        <ControlButton onClick={() => setSeaLevel(0.05)}>海平面归位</ControlButton>
+        <ControlRange label="剖面位置" min={0} max={1} step={0.01} value={slice} text={Math.round(slice * 100) + '%'}
+          onChange={(value) => { setSlice(value); setCutaway(true); }} />
+        <ControlRange label="海平面" min={-1.5} max={2.5} step={0.05} value={seaLevel} text={seaLevel.toFixed(2)}
+          onChange={(value) => { setSeaLevel(value); setWater(true); }} />
+        <ControlButton onClick={() => { setSeaLevel(0.05); setWater(true); }}>海平面归位</ControlButton>
       </div> : undefined}>
       <div className="geo-tool-views geo-tool-plate">
-        {view === 'motion' && <div className="geo-tool-scene"><PlateScene3D sceneId={sceneId} progress={progress}
-          autoRotate={autoRotate} seaLevel={seaLevel} /></div>}
+        {view === 'motion' && <div className="geo-tool-scene"><PlateScene3D id={sceneId} progress={progress}
+          autoRotate={autoRotate} seaLevel={seaLevel} slice={slice} cutaway={cutaway} water={water}
+          activity={activity} stress={stress} /></div>}
         {view === 'globe' && <div className="geo-tool-scene"><Globe3D globeRef={globe} showBelts={showBelts} showPlates={showPlates}
           highlight={focus} autoRotate={autoRotate} onPick={pickPlate} onLandmark={pickLandmark} /></div>}
         {view === 'map' && <div className="geo-tool-scene geo-tool-planar">
