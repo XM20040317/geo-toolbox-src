@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "2.0.0"
+version = "2.1.0"
 description = "XMMM 地理工具箱"
 authors = ["XM20040317"]
 license = "MIT"

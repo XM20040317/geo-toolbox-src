@@ -1,6 +1,8 @@
 // 把 dist 打包成可加载的 Chrome/Edge MV3 扩展(dist-ext)。
 // 用法:npm run build:ext  →  在浏览器「加载已解压的扩展程序」选 dist-ext。
-import { cpSync, rmSync, writeFileSync, existsSync } from 'fs';
+import { cpSync, rmSync, writeFileSync, existsSync, readFileSync } from 'fs';
+
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 if (!existsSync('dist')) {
   console.error('请先 vite build 生成 dist');
@@ -13,7 +15,7 @@ cpSync('dist', 'dist-ext', { recursive: true });
 const manifest = {
   manifest_version: 3,
   name: 'XMMM 地理工具箱',
-  version: '2.0.0',
+  version,
   description: '用三维地球、地形模型和地图讲解地理，练习定位和读图。',
   action: { default_title: 'XMMM 地理工具箱' },
   background: { service_worker: 'background.js' },

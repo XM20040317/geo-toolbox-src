@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "XMMM 地理工具箱",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "identifier": "io.github.xm20040317.xmmmgeo",
   "build": {
     "frontendDist": "../dist",

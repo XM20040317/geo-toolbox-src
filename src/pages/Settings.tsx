@@ -37,7 +37,7 @@ export function Settings() {
         </section>
         <section className="settings-group">
           <h2>关于</h2>
-          <p className="settings-about">XMMM 地理工具箱 · V2.0</p>
+          <p className="settings-about">XMMM 地理工具箱 · V2.1</p>
         </section>
       </div>
     </Shell>
